@@ -72,11 +72,6 @@ export default function MediaShopPage() {
     return 350;
   }, []);
 
-  const getPromoPriceIdForDays = (days: number) => {
-    const key = `VITE_STRIPE_PROMO_PRICE_ID_${days}D`;
-    return ((import.meta as any).env?.[key] as string | undefined) || undefined;
-  };
-
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -163,7 +158,7 @@ export default function MediaShopPage() {
       localStorage.setItem(PROMO_DRAFT_KEY, JSON.stringify(draft));
 
       // Primary: Yoco Payment Link (manual confirmation)
-      const yocoLink = (((import.meta as any).env?.VITE_YOCO_PAYMENT_LINK as string | undefined) || 'https://pay.yoco.com/r/4jn6xK').trim();
+      const yocoLink = (import.meta.env.VITE_YOCO_PAYMENT_LINK || 'https://pay.yoco.com/r/4jn6xK').trim();
       if (yocoLink) {
         try {
           const w = window.open(yocoLink, '_blank', 'noopener,noreferrer');
@@ -192,7 +187,7 @@ export default function MediaShopPage() {
         }
       }
 
-      const priceId = getPromoPriceIdForDays(days);
+      const priceId = days === 1 ? import.meta.env.VITE_STRIPE_PROMO_PRICE_ID_1D : undefined;
       if (priceId) {
         const session = await createCheckoutSession({
           priceId,
@@ -384,12 +379,8 @@ export default function MediaShopPage() {
     const price = choice === 'digital' ? item.priceDigital : item.pricePrint;
 
     // If no Stripe price is configured, keep safe mock behavior.
-    const digitalPriceId = (import.meta as any).env?.VITE_STRIPE_MEDIA_DIGITAL_PRICE as
-      | string
-      | undefined;
-    const printPriceId = (import.meta as any).env?.VITE_STRIPE_MEDIA_PRINT_PRICE as
-      | string
-      | undefined;
+    const digitalPriceId = import.meta.env.VITE_STRIPE_MEDIA_DIGITAL_PRICE;
+    const printPriceId = import.meta.env.VITE_STRIPE_MEDIA_PRINT_PRICE;
     const priceId = choice === 'digital' ? digitalPriceId : printPriceId;
 
     if (!priceId) {
