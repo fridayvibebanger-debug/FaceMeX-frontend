@@ -12557,6 +12557,85 @@ Start with the most useful next action. Do not invent personal details, course r
           border-color: #292929 !important;
           background: #1b1b1b !important;
         }
+
+        @media (min-width: 1024px) {
+          .fm-ai-workspace.fm-theme-dark {
+            background: #000 !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-premium-drawer {
+            width: 242px !important;
+            max-width: 242px !important;
+            flex: 0 0 242px !important;
+            border-color: #262626 !important;
+            background: #0f0f0f !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-premium-drawer > div {
+            background: #0f0f0f !important;
+            border-color: #262626 !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-workspace-topbar,
+          .fm-ai-workspace.fm-theme-dark .fm-workspace-main,
+          .fm-ai-workspace.fm-theme-dark .fm-conversation-panel,
+          .fm-ai-workspace.fm-theme-dark .fm-chat-scroll {
+            background: #000 !important;
+            color: #f5f5f5 !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-workspace-topbar {
+            height: 56px;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-workspace-topbar,
+          .fm-ai-workspace.fm-theme-dark .fm-workspace-main {
+            border-color: #262626 !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-desktop-empty-heading {
+            top: calc(50% - 66px);
+          }
+
+          .fm-ai-workspace.fm-theme-dark footer {
+            top: auto !important;
+            bottom: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            padding: 0 24px 16px !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark footer > div {
+            width: 100%;
+            max-width: 640px !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card {
+            min-height: 52px !important;
+            border: 1px solid #414141 !important;
+            border-radius: 999px !important;
+            background: #2f2f2f !important;
+            padding: 4px 8px !important;
+            box-shadow: none !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card textarea {
+            color: #f5f5f5 !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card textarea::placeholder {
+            color: #b4b4b4 !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark section.fm-desktop-empty .fm-chat-scroll {
+            overflow: hidden;
+          }
+
+          .fm-ai-workspace.fm-theme-dark section.fm-desktop-empty footer {
+            top: calc(50% - 8px) !important;
+            bottom: auto !important;
+          }
+        }
       `}</style>
 
       <aside className="fm-desktop-sidebar hidden">
@@ -14781,13 +14860,13 @@ Start with the most useful next action. Do not invent personal details, course r
 
       {(jobsOpen || (isDesktopViewport && desktopSidebarOpen)) && (
         <div
-          className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[4px] lg:relative lg:inset-auto lg:z-auto lg:order-first lg:flex lg:h-full lg:w-[270px] lg:shrink-0 lg:bg-transparent lg:backdrop-blur-0"
+          className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[4px] lg:relative lg:inset-auto lg:z-auto lg:order-first lg:flex lg:h-full lg:w-[242px] lg:shrink-0 lg:bg-transparent lg:backdrop-blur-0"
           onClick={() => {
             if (!isDesktopViewport) setJobsOpen(false);
           }}
         >
           <div
-            className="fm-premium-drawer absolute left-0 top-0 flex h-full w-[88vw] max-w-[390px] flex-col overflow-hidden border-r border-white/10 bg-[#171717] text-white shadow-2xl lg:relative lg:left-auto lg:top-auto lg:h-full lg:w-full lg:max-w-[270px] lg:shrink-0 lg:bg-[#0b0b0b] lg:shadow-none"
+            className="fm-premium-drawer absolute left-0 top-0 flex h-full w-[88vw] max-w-[390px] flex-col overflow-hidden border-r border-white/10 bg-[#171717] text-white shadow-2xl lg:relative lg:left-auto lg:top-auto lg:h-full lg:w-full lg:max-w-[242px] lg:shrink-0 lg:bg-[#0f0f0f] lg:shadow-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#171717] px-4 lg:bg-[#0b0b0b]">

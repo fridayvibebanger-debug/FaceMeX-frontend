@@ -316,9 +316,14 @@ export default function EmpowermentToolsPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-background">
       <Navbar />
       <div className="max-w-6xl mx-auto pt-14 md:pt-16 p-4">
-        <div className="mb-6">
-          <h1 className="text-xl md:text-2xl font-semibold">Tools</h1>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Quiet, practical utilities for writing, planning, and professional growth.</p>
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-xl md:text-2xl font-semibold">Tools</h1>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Quiet, practical utilities for writing, planning, and professional growth.</p>
+          </div>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/email-assistant"><Sparkles className="mr-2 h-4 w-4" />AI Email Assistant</Link>
+          </Button>
         </div>
         <div className="flex items-center justify-end mb-3">
           {persistence && (

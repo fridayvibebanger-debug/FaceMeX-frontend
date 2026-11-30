@@ -123,9 +123,9 @@ export default function CareerGuidancePage() {
           <div ref={messageEndRef} />
         </div>
 
-        <footer className="shrink-0 border-t border-white/[0.06] bg-[#0d0d0d]/95 px-1 pb-1 pt-3 sm:px-3">
+        <footer className="shrink-0 border-t border-white/[0.06] bg-[#0d0d0d]/95 px-1 pb-1 pt-3 sm:px-3 lg:border-t-0 lg:bg-transparent">
           <UniversalComposer
-            className="mx-auto w-full max-w-[840px]"
+            className="mx-auto w-full max-w-[640px]"
             value={prompt}
             onChange={setPrompt}
             onSend={() => void sendMessage(prompt)}
