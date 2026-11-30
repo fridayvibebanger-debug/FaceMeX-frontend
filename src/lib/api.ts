@@ -1,5 +1,5 @@
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
-import { toSameOriginAIProxyPath } from './aiProxyPath.js';
+import { resolveAIEndpointPath } from './aiProxyPath.js';
 
 export const API_URL =
   import.meta.env.VITE_API_URL ||
@@ -307,7 +307,7 @@ export const api = {
 
   postViaSameOriginProxy: (path: string, body?: any, signal?: AbortSignal) =>
     request(
-      toSameOriginAIProxyPath(path, import.meta.env.PROD),
+      resolveAIEndpointPath(path),
       {
         method: 'POST',
         body:

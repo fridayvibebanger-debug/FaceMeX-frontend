@@ -1,1 +1,1 @@
-export function toSameOriginAIProxyPath(path: string, isProduction: boolean): string;
+export function resolveAIEndpointPath(path: string): string;
