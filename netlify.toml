@@ -19,6 +19,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/mexa"
+  to = "/.netlify/functions/mexa"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/auth/*"
   to = "https://facemex-backend-4akg.onrender.com/api/auth/:splat"
   status = 200

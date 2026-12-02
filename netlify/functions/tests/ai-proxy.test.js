@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { handler } from '../functions/ai-proxy.js';
+import { handler } from '../ai-proxy.js';
 
 function createEvent(path, body = {
   messages: [{ role: 'user', content: 'Hello' }],
