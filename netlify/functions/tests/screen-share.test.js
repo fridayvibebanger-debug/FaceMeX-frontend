@@ -11,7 +11,7 @@ import {
   isUuid,
   readScreenShareConfig,
   rotateActiveSessionRoom,
-} from '../functions/screen-share.js';
+} from '../screen-share.js';
 import { TrackSource } from 'livekit-server-sdk';
 
 test('extracts only a well-formed bearer token', () => {
@@ -462,7 +462,7 @@ test('starts a real private room for the authenticated host', async () => {
   const response = await endpoint({
     httpMethod: 'POST',
     path: '/.netlify/functions/screen-share',
-    headers: { authorization: '******' },
+    headers: { authorization: 'Bearer authenticated-session-token' },
     body: JSON.stringify({ action: 'start', sessionId: session.id }),
   });
   const payload = JSON.parse(response.body);
@@ -657,7 +657,7 @@ test('authenticated guests can request access but remain pending until host appr
   const response = await endpoint({
     httpMethod: 'POST',
     path: '/.netlify/functions/screen-share',
-    headers: { authorization: '******' },
+    headers: { authorization: 'Bearer authenticated-session-token' },
     body: JSON.stringify({
       action: 'request',
       sessionId: session.id,
@@ -717,7 +717,7 @@ test('does not issue a LiveKit token to a guest whose request is still waiting',
   const response = await endpoint({
     httpMethod: 'POST',
     path: '/.netlify/functions/screen-share',
-    headers: { authorization: '******' },
+    headers: { authorization: 'Bearer authenticated-session-token' },
     body: JSON.stringify({ action: 'token', sessionId: session.id }),
   });
 
@@ -748,7 +748,7 @@ test('requires a registered account to create a private session', async () => {
   const response = await endpoint({
     httpMethod: 'POST',
     path: '/.netlify/functions/screen-share',
-    headers: { authorization: '******' },
+    headers: { authorization: 'Bearer authenticated-session-token' },
     body: JSON.stringify({ action: 'create' }),
   });
   assert.equal(response.statusCode, 403);

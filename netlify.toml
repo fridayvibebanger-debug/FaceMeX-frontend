@@ -5,7 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
-  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_STORAGE_BUCKET,VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
+  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_STORAGE_BUCKET,VITE_SUPABASE_STORAGE_BUCKET,VITE_API_URL,VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
 
 [functions]
   node_bundler = "esbuild"
@@ -15,6 +15,12 @@
 [[redirects]]
   from = "/api/ai/*"
   to = "/.netlify/functions/ai-proxy/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/mexa"
+  to = "/.netlify/functions/mexa"
   status = 200
   force = true
 
