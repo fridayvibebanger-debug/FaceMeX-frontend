@@ -6,6 +6,10 @@ const TIER_ORDER = {
   business: 4,
   exclusive: 5,
 };
+const TEACHER_PLANS = new Set([
+  'teacher_15_learners',
+  'teacher_20_30_learners',
+]);
 
 function normalizeTier(value) {
   const tier = String(value || '').trim().toLowerCase();
@@ -76,5 +80,26 @@ export function isTierAtLeast(tier, minimumTier) {
   const current = normalizeTier(tier) || 'free';
   const minimum = normalizeTier(minimumTier) || 'free';
   return TIER_ORDER[current] >= TIER_ORDER[minimum];
+}
+
+export function resolveTeacherSubscriptionPlan(profile, now = Date.now()) {
+  const plan = String(profile?.subscription_plan || '').trim().toLowerCase();
+  if (!TEACHER_PLANS.has(plan) || profile?.is_active === false) return null;
+
+  const expiresAt = profile?.subscription_expires_at;
+  const expiry = expiresAt == null || expiresAt === '' ? null : Date.parse(String(expiresAt));
+  if (expiry !== null && (!Number.isFinite(expiry) || expiry <= now)) return null;
+
+  const status = String(profile?.subscription_status || '').trim().toLowerCase();
+  if (['active', 'trialing'].includes(status)) return plan;
+  if (status === 'lifetime' && expiry === null) return plan;
+  if (
+    ['canceled', 'cancelled', 'past_due'].includes(status) &&
+    expiry !== null &&
+    expiry > now
+  ) {
+    return plan;
+  }
+  return null;
 }
 

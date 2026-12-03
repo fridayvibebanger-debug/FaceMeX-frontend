@@ -40,12 +40,21 @@ test('round-trips bounded plans and saved notes and rejects invalid stored data'
   const plan = parseStudentStudyPlan(planResponse, 'plan-saved');
   const data = {
     plans: [plan],
-    notes: [{
-      id: 'note-1',
-      title: 'Algebra revision',
-      content: 'Solve from memory before checking the example.',
-      savedAt: new Date().toISOString(),
-    }],
+    notes: [
+      {
+        id: 'note-1',
+        title: 'Algebra revision',
+        content: 'Solve from memory before checking the example.',
+        sourcePrompt: 'Explain a reliable way to practice algebra.',
+        savedAt: new Date().toISOString(),
+      },
+      {
+        id: 'note-2',
+        title: 'Older note',
+        content: 'Existing notes do not have a source prompt.',
+        savedAt: new Date().toISOString(),
+      },
+    ],
   };
   assert.deepEqual(parseStudentStudyData(serializeStudentStudyData(data)), data);
   assert.throws(() => parseStudentStudyData('{"plans":"broken","notes":[]}'));

@@ -21,6 +21,7 @@ export type SavedStudyNote = {
   id: string;
   title: string;
   content: string;
+  sourcePrompt?: string;
   savedAt: string;
 };
 

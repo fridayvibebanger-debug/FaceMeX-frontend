@@ -74,6 +74,7 @@ function validateNote(note) {
   }
   const title = boundedText(note.title, 180);
   const content = boundedText(note.content, 20_000);
+  const sourcePrompt = boundedText(note.sourcePrompt, 1_000);
   if (
     typeof note.id !== 'string' ||
     !note.id ||
@@ -84,7 +85,13 @@ function validateNote(note) {
   ) {
     throw new Error('A saved study note is incomplete or invalid.');
   }
-  return { id: note.id, title, content, savedAt: note.savedAt };
+  return {
+    id: note.id,
+    title,
+    content,
+    ...(sourcePrompt ? { sourcePrompt } : {}),
+    savedAt: note.savedAt,
+  };
 }
 
 export function buildStudentStudyPlanPrompt({

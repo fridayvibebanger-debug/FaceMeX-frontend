@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isTierAtLeast, resolveSubscriptionTier } from './subscriptionEntitlements.js';
+import {
+  isTierAtLeast,
+  resolveSubscriptionTier,
+  resolveTeacherSubscriptionPlan,
+} from './subscriptionEntitlements.js';
 
 test('keeps a lifetime Pro profile active when its expiry is null', () => {
   assert.equal(resolveSubscriptionTier({
@@ -76,4 +80,21 @@ test('keeps tier hierarchy consistent for frontend and server checks', () => {
   assert.equal(isTierAtLeast('pro', 'pro'), true);
   assert.equal(isTierAtLeast('business', 'pro'), true);
   assert.equal(isTierAtLeast('plus', 'pro'), false);
+});
+
+test('grants teacher workspace access only for an active, unexpired teacher plan', () => {
+  const profile = {
+    subscription_plan: 'teacher_15_learners',
+    subscription_status: 'active',
+    is_active: true,
+    subscription_expires_at: '2027-01-01T00:00:00.000Z',
+  };
+  assert.equal(resolveTeacherSubscriptionPlan(profile, Date.parse('2026-12-01T00:00:00.000Z')), 'teacher_15_learners');
+  assert.equal(resolveTeacherSubscriptionPlan({ ...profile, subscription_status: 'expired' }), null);
+  assert.equal(resolveTeacherSubscriptionPlan({ ...profile, subscription_plan: 'pro' }), null);
+  assert.equal(resolveTeacherSubscriptionPlan({
+    ...profile,
+    subscription_status: 'canceled',
+    subscription_expires_at: '2026-01-01T00:00:00.000Z',
+  }), null);
 });

@@ -6,6 +6,8 @@ export type EntitlementTier =
   | 'business'
   | 'exclusive';
 
+export type TeacherSubscriptionPlan = 'teacher_15_learners' | 'teacher_20_30_learners';
+
 export interface SubscriptionProfile {
   tier?: string | null;
   display_name?: string | null;
@@ -47,3 +49,7 @@ export function resolveSubscriptionTier(
 ): EntitlementTier;
 
 export function isTierAtLeast(tier: string | null | undefined, minimumTier: string): boolean;
+export function resolveTeacherSubscriptionPlan(
+  profile: SubscriptionProfile | null | undefined,
+  now?: number
+): TeacherSubscriptionPlan | null;
