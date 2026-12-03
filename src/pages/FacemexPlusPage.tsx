@@ -6,6 +6,7 @@ import { useUserStore } from '@/store/userStore';
 
 type PlanKey = 'plus' | 'pro';
 type UserPlan = 'free' | 'plus' | 'pro';
+type TeacherPlanKey = 'teacher_15_learners' | 'teacher_20_30_learners';
 
 type FeatureRow = {
   key: string;
@@ -27,6 +28,19 @@ const FACEMEX_PLANS: Record<PlanKey, { name: string; amountZar: number; descript
     amountZar: 250,
     description: 'Your personal AI workspace for serious work, study and career growth.',
     badge: 'Most advanced',
+  },
+};
+
+const TEACHER_PLANS: Record<TeacherPlanKey, { name: string; amountZar: number; description: string }> = {
+  teacher_15_learners: {
+    name: 'Teacher · up to 15 learners',
+    amountZar: 500,
+    description: 'Teacher workspace access for a class of up to 15 learners.',
+  },
+  teacher_20_30_learners: {
+    name: 'Teacher · 20–30 learners',
+    amountZar: 750,
+    description: 'Teacher workspace access for a class of 20 to 30 learners.',
   },
 };
 
@@ -107,8 +121,10 @@ export default function FacemexPlusPage() {
   const { tier, loadMe } = useUserStore();
   const userPlan = normalizePlan(tier);
   const [processingPlan, setProcessingPlan] = useState<PlanKey | null>(null);
+  const [processingTeacherPlan, setProcessingTeacherPlan] = useState<TeacherPlanKey | null>(null);
   const [refreshingEntitlement, setRefreshingEntitlement] = useState(false);
   const [subscriptionNotice, setSubscriptionNotice] = useState<string | null>(null);
+  const isTeacherAudience = new URLSearchParams(location.search).get('audience') === 'teachers';
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -163,6 +179,85 @@ export default function FacemexPlusPage() {
       setProcessingPlan(null);
     }
   };
+
+  const startTeacherCheckout = async (plan: TeacherPlanKey) => {
+    setProcessingTeacherPlan(plan);
+    setSubscriptionNotice(null);
+    try {
+      const session = await createYocoCheckoutSession({
+        amountZar: TEACHER_PLANS[plan].amountZar,
+        currency: 'ZAR',
+        successUrl: `${window.location.origin}/facemex-plus?audience=teachers&checkout=success`,
+        cancelUrl: `${window.location.origin}/facemex-plus?audience=teachers&checkout=cancel`,
+        metadata: { plan, source: 'teacher_workspace', billingPeriod: 'monthly' },
+        externalId: `${plan}-${Date.now()}`,
+      });
+      const checkoutTarget = `/facemex-plus?checkout=redirect&redirectUrl=${encodeURIComponent(session.redirectUrl)}`;
+      window.location.assign(checkoutTarget);
+    } catch (error) {
+      console.error('FaceMeX could not start teacher subscription checkout', error);
+      setSubscriptionNotice('Teacher plan checkout is temporarily unavailable. Please try again in a moment.');
+    } finally {
+      setProcessingTeacherPlan(null);
+    }
+  };
+
+  if (isTeacherAudience) {
+    return (
+      <div className="min-h-screen bg-[#f7f7f8] text-[#202123] transition-colors dark:bg-[#0d0d0d] dark:text-[#f5f5f5]">
+        <div className="mx-auto w-full max-w-[1120px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8 lg:pt-10">
+          <header className="mb-6 flex items-start justify-between gap-3 border-b border-[#e5e5e5] pb-4 dark:border-[#333] sm:mb-9 sm:items-center sm:pb-5">
+            <div>
+              <p className="text-xs font-medium text-[#6b6b6b] dark:text-[#aaa] sm:text-sm">FaceMeX Teacher Workspace</p>
+              <h1 className="mt-1 text-[22px] font-semibold leading-7 sm:text-[26px] sm:leading-8">Choose a teacher plan</h1>
+              <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">Plans are shown here because you selected Teacher mode.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/ai/job-assistant')}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:gap-2 sm:px-3 sm:text-sm"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">Back to chat</span>
+              <span className="sm:hidden">Back</span>
+            </button>
+          </header>
+
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5">
+            {(Object.keys(TEACHER_PLANS) as TeacherPlanKey[]).map((plan) => {
+              const details = TEACHER_PLANS[plan];
+              return (
+                <section key={plan} className="flex min-h-[230px] flex-col rounded-xl border border-[#dedede] bg-white p-4 dark:border-[#333] dark:bg-[#171717] sm:p-6">
+                  <h2 className="text-lg font-semibold sm:text-xl">{details.name}</h2>
+                  <p className="mt-2 min-h-10 text-sm text-[#6b6b6b] dark:text-[#aaa]">{details.description}</p>
+                  <div className="my-5 flex items-baseline gap-2">
+                    <span className="text-[30px] font-semibold leading-none sm:text-[34px]">R{details.amountZar}</span>
+                    <span className="text-sm text-[#6b6b6b] dark:text-[#aaa]">/ month</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void startTeacherCheckout(plan)}
+                    disabled={processingTeacherPlan !== null}
+                    className="mt-auto inline-flex h-10 w-full items-center justify-center rounded-lg bg-[#202123] px-4 text-sm font-medium text-white transition hover:bg-[#343538] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-[#202123] dark:hover:bg-[#e5e5e5]"
+                  >
+                    {processingTeacherPlan === plan ? 'Opening checkout…' : 'Subscribe'}
+                  </button>
+                </section>
+              );
+            })}
+            <section className="flex min-h-[230px] flex-col rounded-xl border border-[#dedede] bg-white p-4 dark:border-[#333] dark:bg-[#171717] sm:p-6">
+              <h2 className="text-lg font-semibold sm:text-xl">Custom</h2>
+              <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">For more than 30 learners or institution-wide needs.</p>
+              <p className="mt-auto pt-5 text-sm text-[#6b6b6b] dark:text-[#aaa]">Custom pricing is arranged with the FaceMeX team.</p>
+            </section>
+          </div>
+          <p className="mt-5 text-sm text-[#666] dark:text-[#aaa]" role="status" aria-live="polite">
+            {subscriptionNotice || (refreshingEntitlement ? 'Refreshing your plan access…' : '')}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const handleRestoreSubscription = async () => {
     try {

@@ -66,7 +66,6 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import WorkspaceSmartboard from '@/components/WorkspaceSmartboard';
 import UniversalComposer, {
   type ComposerMenuOption,
   type ComposerMode,
@@ -89,16 +88,13 @@ import {
   listProjectConversations,
   listProjectMessages,
   listProjects,
-  listWorkspaceSmartboardLessons,
   listWorkspaceConversationSessions,
   moveWorkspaceConversationToProject,
   renameProject as renameProjectRecord,
   searchProjectContext,
   saveProjectMessage,
-  saveWorkspaceSmartboardLesson,
   updateProjectConversationTitle,
   type ProjectConversation,
-  type WorkspaceSmartboardLessonDraft,
   type WorkspaceProject,
 } from '@/lib/projects';
 import { toast } from '@/components/ui/use-toast';
@@ -5370,7 +5366,7 @@ export default function AIJobAssistantPage() {
   const voiceModeConversationModeRef = useRef<'continuous' | 'tap'>('continuous');
 
   const userStore = useUserStore() as any;
-  const { tier, hasTier, loadMe } = userStore;
+  const { tier, hasTier, loadMe, teacherPlan } = userStore;
 
   const currentTier = normalizeTier(tier);
   const creatorPlus = isCreatorPlusTier(currentTier, hasTier);
@@ -5394,6 +5390,29 @@ export default function AIJobAssistantPage() {
       document.removeEventListener('visibilitychange', refreshEntitlements);
     };
   }, [loadMe]);
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('mode') !== 'teacher') return;
+
+    let cancelled = false;
+    void loadMe().then(() => {
+      if (cancelled) return;
+      navigate(
+        useUserStore.getState().teacherPlan
+          ? '/ai/pdf-chat?mode=teacher'
+          : '/facemex-plus?audience=teachers',
+        { replace: true },
+      );
+    }).catch((error) => {
+      if (cancelled) return;
+      console.error('FaceMeX could not verify the teacher subscription', error);
+      navigate('/facemex-plus?audience=teachers', { replace: true });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadMe, location.search, navigate]);
 
   const [isReturningWorkspaceUser, setIsReturningWorkspaceUser] = useState<boolean | null>(null);
   const trackedWelcomeVisitKeysRef = useRef(new Set<string>());
@@ -5486,8 +5505,9 @@ export default function AIJobAssistantPage() {
     jobs: [] as LocalVerifiedJob[],
   });
   const [watchPanelOpen, setWatchPanelOpen] = useState(false);
-    const [responseMode, setResponseMode] = useState<ComposerMode | null>(null);
-    const [smartboardOpen, setSmartboardOpen] = useState(false);
+    const [responseMode, setResponseMode] = useState<ComposerMode | null>(() =>
+      null
+    );
   const [subscriptionOpen, setSubscriptionOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [projectFilter, setProjectFilter] = useState<'all' | 'created'>('all');
@@ -9041,138 +9061,6 @@ ${intent === 'job-search' ? JSON.stringify(sortedLocalJobs.slice(0, 40), null, 2
         voiceModeRecognitionRef.current?.stop?.();
         setVoiceModeStatus('paused');
     }
-  };
-
-  const requestSmartboardAI = async (
-    instruction: string,
-    imageDataUrl?: string,
-  ): Promise<string> => {
-    if (!canUseAI || aiUsageLimitReached) {
-      throw new Error('Sign in or wait for your AI usage allowance to refresh before using Smartboard AI.');
-    }
-    if (busy || promptSubmissionRef.current) {
-      throw new Error('FaceMeX is responding to another request. Retry when it is ready.');
-    }
-
-    trackFeatureUse({
-      feature: 'FaceMeX Smartboard',
-      action: 'smartboard_ai_request',
-    });
-    promptSubmissionRef.current = true;
-    try {
-      const payload = {
-        messages: [
-          {
-            role: 'system',
-            content: 'You are FaceMeX Smartboard, a clear, professional learning and career preparation assistant. Keep the answer relevant to the user-provided board, use plain English, short readable sections, and define necessary specialist terms. For academic work, teach the idea in logical steps and finish with the key takeaway. For business or career work, explain the main insight, its practical implications, and useful next steps in a professional tone. Do not use source code, pseudocode, programming syntax, or software jargon in an explanation; describe programming-related material in ordinary language instead. Preserve visible notation and follow any explicit structured-output format requested by the user. Be accurate and never claim that you edited or added anything to the board.',
-          },
-          { role: 'user', content: instruction },
-        ],
-        attachments: imageDataUrl
-          ? [{ name: 'smartboard-board.png', mimeType: 'image/png', dataUrl: imageDataUrl }]
-          : [],
-      };
-
-      let data: any;
-      try {
-        data = unwrapApiResponse(await api.postViaSameOriginProxy('/api/ai/pro/job-assistant', payload));
-      } catch {
-        data = unwrapApiResponse(await api.postViaSameOriginProxy('/api/ai/workspace', payload));
-      }
-
-      if (isAIUsageLimitError(data)) {
-        throw new Error('The AI usage limit has been reached.');
-      }
-      if (data?.success === false || data?.error) {
-        const message = typeof data.error === 'string'
-          ? data.error
-          : typeof data.message === 'string'
-            ? data.message
-            : 'The AI service could not complete the Smartboard request.';
-        throw new Error(message);
-      }
-
-      const answer = normalizeAnswerText(data, '').trim();
-      if (!answer) throw new Error('FaceMeX returned an empty Smartboard response. Please try again.');
-      const requiresExactOutput = /return only the labels|return exactly five plain-text lines/i.test(instruction);
-      const readableAnswer = requiresExactOutput
-        ? answer
-        : normalizeWorkspaceAnswerForDisplay(
-          answer,
-          'Explain the visible board in plain language. Do not include source code or programming syntax.',
-        );
-      recordAIUse();
-      return readableAnswer;
-    } finally {
-      promptSubmissionRef.current = false;
-    }
-  };
-
-  const recognizeSmartboardDrawing = (imageDataUrl: string) =>
-    requestSmartboardAI(
-      'Read the handwritten mathematical or scientific notation in this image and transcribe it exactly. Do not solve or explain it yet. Preserve symbols, exponents, signs, numbers, and units. If any essential mark is unclear, identify only the uncertain part and ask me to correct it; do not guess.',
-      imageDataUrl,
-    );
-
-  const analyzeSmartboardDrawing = (
-    imageDataUrl: string,
-    instruction: string,
-  ): Promise<string> =>
-    requestSmartboardAI(
-      `${instruction}\n\nTreat the attached image as the current board, which may contain academic, career, or business work. Match your tone to its visible context: teach academic content in clear steps, or explain business and career work professionally with practical implications and next actions. Be specific to the visible content, preserve exact notation and labels, and ask only one focused clarification if essential information cannot be read. Do not claim to edit the board, generate a professional image, or create a 3D model unless that output is actually available.`,
-      imageDataUrl,
-    );
-
-  const searchSmartboardReferenceImage = async (query: string) => {
-    const searchQuery = query.trim().replace(/\s+/g, ' ').slice(0, 120);
-    if (!searchQuery) return undefined;
-    const result = await api.get(`/api/media/images/search?query=${encodeURIComponent(searchQuery)}`);
-    const image = selectRelevantWorkspaceImages(
-      normalizeWorkspaceImages(result, 12),
-      {
-        imageQuery: searchQuery,
-        educationalPhoto: false,
-        allowPeople: false,
-        allowPortrait: false,
-      },
-      1,
-    )[0];
-    if (!image?.attribution || !(image.attributionUrl || image.photoUrl)) return undefined;
-    return {
-      url: image.url,
-      alt: image.alt || searchQuery,
-      attribution: image.attribution,
-      attributionUrl: image.attributionUrl || image.photoUrl || '',
-      photoUrl: image.photoUrl || image.attributionUrl || '',
-    };
-  };
-
-  const saveSmartboardLesson = (lesson: WorkspaceSmartboardLessonDraft) =>
-    saveWorkspaceSmartboardLesson(lesson);
-
-  const listSmartboardLessons = () => listWorkspaceSmartboardLessons();
-
-  const solveSmartboardExpression = (
-    expression: string,
-    imageDataUrl?: string,
-  ): Promise<string | undefined> => {
-    if (!expression.trim()) return Promise.resolve(undefined);
-    const clarification = createIncompleteEquationClarification(expression);
-    if (clarification) return Promise.resolve(clarification);
-    const checkedQuadraticExplanation = createQuadraticFunctionExplanation(expression);
-    if (checkedQuadraticExplanation) return Promise.resolve(checkedQuadraticExplanation);
-    const checkedLinearExplanation = createLinearFunctionExplanation(expression);
-    if (checkedLinearExplanation) return Promise.resolve(checkedLinearExplanation);
-    return requestSmartboardAI(
-      `Read both the visible board image and the exact expression supplied below before answering. First identify what is actually written; preserve its original notation and values. Classify it as a complete equation, incomplete equation, unclear handwriting, question/instruction, or diagram. If the equals sign has no right-hand side, do not treat the left side as a function or solve by guessing; state exactly what is missing and ask one focused question. For complete mathematics, explain the relevant concept in plain language, show the important steps in order, and check calculations independently. Distinguish observation from interpretation and acknowledge unclear handwriting instead of guessing. Use concise headings only when helpful. Do not include raw code or claim that you changed the board or created a visual:\n\n${expression.trim()}`,
-      imageDataUrl,
-    );
-  };
-
-  const sendSmartboardResponseToWorkspace = (content: string) => {
-    setPrompt((current) => current.trim()
-      ? `${current.trim()}\n\nSmartboard response:\n${content}`
-      : content);
   };
 
   const quickAsk = (text: string) => {
@@ -13585,15 +13473,17 @@ Start with the most useful next action. Do not invent personal details, course r
                   disabledReason: 'Coming soon.',
                   onSelect: startVoiceMode,
                 },
-                {
-                  id: 'smartboard',
-                  label: 'Smartboard',
-                  icon: <MonitorUp className="h-4 w-4" aria-hidden="true" />,
-                  onSelect: () => setSmartboardOpen(true),
-                },
               ] satisfies ComposerMenuOption[]}
               selectedMode={responseMode}
-              onSelectMode={setResponseMode}
+              onSelectMode={(mode) => {
+                if (mode === 'teacher') {
+                  navigate(teacherPlan
+                    ? '/ai/pdf-chat?mode=teacher'
+                    : '/facemex-plus?audience=teachers');
+                  return;
+                }
+                setResponseMode(mode);
+              }}
               attachmentPicker={(
                 <>
                   <input
@@ -13619,18 +13509,6 @@ Start with the most useful next action. Do not invent personal details, course r
                     multiple
                     className="hidden"
                     onChange={handlePickAttachments}
-                  />
-                  <WorkspaceSmartboard
-                    onRecognizeDrawing={recognizeSmartboardDrawing}
-                    onSolve={solveSmartboardExpression}
-                    onAnalyzeDrawing={analyzeSmartboardDrawing}
-                    onSearchReferenceImage={searchSmartboardReferenceImage}
-                    onSaveLesson={saveSmartboardLesson}
-                    onListLessons={listSmartboardLessons}
-                    onSendToWorkspace={sendSmartboardResponseToWorkspace}
-                    hideTrigger
-                    open={smartboardOpen}
-                    onOpenChange={setSmartboardOpen}
                   />
                 </>
               )}
