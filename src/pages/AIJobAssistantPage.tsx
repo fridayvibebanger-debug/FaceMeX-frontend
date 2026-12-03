@@ -12611,12 +12611,28 @@ Start with the most useful next action. Do not invent personal details, course r
           }
 
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card {
-            min-height: 52px !important;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 44px !important;
             border: 1px solid #414141 !important;
             border-radius: 999px !important;
             background: #2f2f2f !important;
             padding: 4px 8px !important;
             box-shadow: none !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row {
+            min-height: 32px !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row button[aria-label='Add attachments and tools'],
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row button[aria-label='Start voice input'],
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row button[aria-label='Send message'] {
+            width: 32px !important;
+            min-width: 32px !important;
+            height: 32px !important;
+            min-height: 32px !important;
           }
 
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card textarea {
@@ -12634,6 +12650,15 @@ Start with the most useful next action. Do not invent personal details, course r
           .fm-ai-workspace.fm-theme-dark section.fm-desktop-empty footer {
             top: calc(50% - 8px) !important;
             bottom: auto !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-assistant-message {
+            width: 100%;
+            border: 1px solid #414141 !important;
+            border-radius: 20px !important;
+            background: #2f2f2f !important;
+            padding: 18px !important;
+            box-shadow: none !important;
           }
         }
       `}</style>
@@ -13185,7 +13210,7 @@ Start with the most useful next action. Do not invent personal details, course r
               </div>
             )}
 
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 lg:max-w-[768px] lg:gap-6 lg:pb-8">
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 lg:max-w-[640px] lg:gap-6 lg:pb-8">
 
               {activeProject && chatMessages.length === 0 && !busy && !selectedWatchVideo && (
                 <div className="flex min-h-[48vh] flex-col items-center justify-center px-5 text-center">
@@ -13507,7 +13532,7 @@ Start with the most useful next action. Do not invent personal details, course r
               FaceMeX can make mistakes. Check important information.
             </p>
             <UniversalComposer
-              className="mx-auto w-full max-w-[640px] lg:w-4/5"
+              className="mx-auto w-full max-w-[640px]"
               value={prompt}
               onChange={setPrompt}
               onSend={() => sendPrompt()}

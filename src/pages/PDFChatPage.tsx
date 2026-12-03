@@ -12,6 +12,7 @@ import {
 import { useAuthStore } from '@/store/authStore';
 import FeatureWorkspaceShell from '@/components/workspace-ai/FeatureWorkspaceShell';
 import UniversalComposer from '@/components/workspace-ai/UniversalComposer';
+import WorkspaceAnswer from '@/components/workspace-ai/WorkspaceAnswer';
 import StudyGoalDialog, { type StudyGoalDetails } from '@/components/pdf-chat/StudyGoalDialog';
 import StudyPlanCard from '@/components/pdf-chat/StudyPlanCard';
 import {
@@ -464,12 +465,14 @@ export default function PDFChatPage() {
             return (
               <div key={`${message.role}-${index}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className="max-w-[94%]">
-                  <article className={`whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${
+                  <article className={`rounded-2xl px-4 py-3 text-sm leading-6 ${
                     message.role === 'user'
                       ? 'bg-[#292929] text-white'
                       : 'border border-white/[0.07] bg-[#171717] text-white/80'
                   }`}>
-                    {message.content}
+                    {message.role === 'assistant'
+                      ? <WorkspaceAnswer content={message.content} sourcePrompt={messages[index - 1]?.content || ''} />
+                      : <div className="whitespace-pre-wrap">{message.content}</div>}
                   </article>
                   {message.role === 'assistant' && (
                     <button
