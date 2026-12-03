@@ -9,6 +9,7 @@ type FeatureWorkspaceShellProps = {
   desktopLabel?: string;
   desktopSidebar?: ReactNode;
   desktopHeader?: boolean;
+  desktopSidebarOpen?: boolean;
 };
 
 export default function FeatureWorkspaceShell({
@@ -18,6 +19,7 @@ export default function FeatureWorkspaceShell({
   desktopLabel,
   desktopSidebar,
   desktopHeader = true,
+  desktopSidebarOpen = true,
 }: FeatureWorkspaceShellProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -33,7 +35,7 @@ export default function FeatureWorkspaceShell({
 
   return (
     <main className="fm-feature-workspace fixed inset-0 z-50 flex h-[100dvh] w-screen min-w-0 overflow-hidden bg-[#0d0d0d] text-white lg:bg-black">
-      <aside className="hidden h-full w-[242px] shrink-0 flex-col border-r border-white/[0.08] bg-[#0f0f0f] lg:flex" aria-label={desktopSidebar ? 'PDF conversations' : 'FaceMeX workspace navigation'}>
+      <aside className={`${desktopSidebarOpen ? 'lg:flex' : 'lg:hidden'} hidden h-full w-[242px] shrink-0 flex-col border-r border-white/[0.08] bg-[#0f0f0f]`} aria-label={desktopSidebar ? 'PDF conversations' : 'FaceMeX workspace navigation'}>
         {desktopSidebar ?? (
           <>
             <div className="px-4 pb-3 pt-5">
