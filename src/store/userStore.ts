@@ -1,7 +1,12 @@
 import { create } from 'zustand';
 import { api } from '@/lib/api';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
-import { isTierAtLeast, resolveSubscriptionTier } from '@/lib/subscriptionEntitlements.js';
+import {
+  isTierAtLeast,
+  resolveSubscriptionTier,
+  resolveTeacherSubscriptionPlan,
+  type TeacherSubscriptionPlan,
+} from '@/lib/subscriptionEntitlements.js';
 import type { SubscriptionProfile } from '@/lib/subscriptionEntitlements.js';
 
 export type Tier = 'free' | 'plus' | 'pro' | 'creator' | 'business' | 'exclusive';
@@ -11,6 +16,7 @@ interface UserState {
   name: string;
   avatar: string;
   tier: Tier;
+  teacherPlan: TeacherSubscriptionPlan | null;
   addons: { verified: boolean };
   mode: 'social' | 'professional';
   professional?: {
@@ -48,6 +54,7 @@ export const useUserStore = create<UserState>((set, get) => ({
   name: '',
   avatar: '',
   tier: 'free',
+  teacherPlan: null,
   addons: { verified: false },
   mode: (typeof window !== 'undefined' && (localStorage.getItem('faceme_mode') as any)) === 'professional' ? 'professional' : 'social',
   loading: false,
@@ -97,6 +104,7 @@ export const useUserStore = create<UserState>((set, get) => ({
         name: resolvedName,
         avatar: profileAvatar || me?.avatar || '',
         tier: resolvedTier,
+        teacherPlan: resolveTeacherSubscriptionPlan(profile),
         addons: me?.addons || { verified: false },
         mode: me?.mode === 'professional' ? 'professional' : 'social',
         professional: profile?.professional || me?.professional || {
