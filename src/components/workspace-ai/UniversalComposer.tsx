@@ -470,7 +470,7 @@ export default function UniversalComposer({
           isMobileMultiline
             ? 'grid grid-cols-[38px_minmax(0,1fr)_38px_38px] gap-x-1 gap-y-1 sm:grid-cols-[44px_minmax(0,1fr)_44px_44px]'
             : 'flex flex-row items-center gap-1 sm:gap-1.5'
-        } min-h-[38px] w-full min-w-0 sm:min-h-11 lg:min-h-[38px]`}>
+        } fm-universal-composer-row min-h-[38px] w-full min-w-0 sm:min-h-11 lg:min-h-[38px]`}>
           {(onPickAttachments || menuOptions.length > 0) && (
             <div className={`relative ${isMobileMultiline ? 'col-start-1 row-start-2 self-end' : ''}`} ref={menuRef}>
               <button
