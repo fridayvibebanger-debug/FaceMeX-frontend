@@ -5344,7 +5344,10 @@ export default function AIJobAssistantPage() {
   const workspaceScrollRef = useRef<HTMLDivElement | null>(null);
   const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const promptSubmissionRef = useRef(false);
-  const speechRecognitionRef = useRef<any>(null);
+  const composerMediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const composerMicrophoneRef = useRef<MediaStream | null>(null);
+  const composerAudioChunksRef = useRef<Blob[]>([]);
+  const composerRecordingTimerRef = useRef<number | null>(null);
   const screenShareStreamRef = useRef<MediaStream | null>(null);
   const voiceModeRecognitionRef = useRef<any>(null);
   const voiceModeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
@@ -5829,7 +5832,20 @@ export default function AIJobAssistantPage() {
   }, [userStore.id]);
 
   useEffect(() => () => {
-    speechRecognitionRef.current?.stop?.();
+    if (composerRecordingTimerRef.current !== null) {
+      window.clearTimeout(composerRecordingTimerRef.current);
+      composerRecordingTimerRef.current = null;
+    }
+    const composerRecorder = composerMediaRecorderRef.current;
+    if (composerRecorder) {
+      composerRecorder.ondataavailable = null;
+      composerRecorder.onstop = null;
+      if (composerRecorder.state !== 'inactive') composerRecorder.stop();
+    }
+    composerMediaRecorderRef.current = null;
+    composerMicrophoneRef.current?.getTracks().forEach((track) => track.stop());
+    composerMicrophoneRef.current = null;
+    composerAudioChunksRef.current = [];
     voiceModeActiveRef.current = false;
     voiceModeRecognitionRef.current?.stop?.();
     voiceModeUtteranceRef.current = null;
@@ -6417,40 +6433,143 @@ export default function AIJobAssistantPage() {
     }
   };
 
-  const toggleVoiceInput = () => {
-    if (voiceListening) {
-      speechRecognitionRef.current?.stop?.();
+  const toggleVoiceInput = async () => {
+    const activeRecorder = composerMediaRecorderRef.current;
+
+    if (activeRecorder && activeRecorder.state !== 'inactive') {
+      if (composerRecordingTimerRef.current !== null) {
+        window.clearTimeout(composerRecordingTimerRef.current);
+        composerRecordingTimerRef.current = null;
+      }
       setVoiceListening(false);
+      activeRecorder.stop();
       return;
     }
 
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      toast({ title: 'Voice input unavailable', description: 'This browser does not support speech recognition.', variant: 'destructive' });
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      toast({
+        title: 'Voice input unavailable',
+        description: 'This browser does not support microphone recording.',
+        variant: 'destructive',
+      });
       return;
     }
 
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-ZA';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (event: any) => {
-      const transcript = clean(event.results?.[0]?.[0]?.transcript);
-      if (transcript) setPrompt((current) => current ? `${current.trimEnd()} ${transcript}` : transcript);
-    };
-    recognition.onerror = () => {
-      setVoiceListening(false);
-      toast({ title: 'Voice input failed', description: 'Check microphone permission and try again.', variant: 'destructive' });
-    };
-    recognition.onend = () => setVoiceListening(false);
+    let stream: MediaStream | null = null;
 
     try {
-      speechRecognitionRef.current = recognition;
-      recognition.start();
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+
+      const supportedMimeType = [
+        'audio/webm;codecs=opus',
+        'audio/mp4',
+        'audio/webm',
+      ].find((candidate) => MediaRecorder.isTypeSupported(candidate));
+
+      const recorder = supportedMimeType
+        ? new MediaRecorder(stream, { mimeType: supportedMimeType })
+        : new MediaRecorder(stream);
+
+      composerMicrophoneRef.current = stream;
+      composerMediaRecorderRef.current = recorder;
+      composerAudioChunksRef.current = [];
+
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data.size > 0) {
+          composerAudioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        if (composerRecordingTimerRef.current !== null) {
+          window.clearTimeout(composerRecordingTimerRef.current);
+          composerRecordingTimerRef.current = null;
+        }
+
+        const audio = new Blob(composerAudioChunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
+
+        composerMicrophoneRef.current?.getTracks().forEach((track) => track.stop());
+        composerMicrophoneRef.current = null;
+        composerMediaRecorderRef.current = null;
+        composerAudioChunksRef.current = [];
+        setVoiceListening(false);
+
+        if (!audio.size) {
+          toast({
+            title: 'No recording captured',
+            description: 'Try recording your message again.',
+            variant: 'destructive',
+          });
+          return;
+        }
+
+        if (audio.size > 8 * 1024 * 1024) {
+          toast({
+            title: 'Recording too large',
+            description: 'Please record a shorter message and try again.',
+            variant: 'destructive',
+          });
+          return;
+        }
+
+        try {
+          const data = await api.postAudio(
+            '/api/voice/transcribe?language=en-ZA',
+            audio,
+          );
+
+          const transcript = typeof data?.text === 'string'
+            ? data.text.trim()
+            : '';
+
+          if (!transcript) {
+            throw new Error('No speech was recognized. Try speaking closer to the microphone.');
+          }
+
+          setPrompt((current) =>
+            current ? `${current.trimEnd()} ${transcript}` : transcript
+          );
+        } catch (error) {
+          toast({
+            title: 'Transcription failed',
+            description: error instanceof Error
+              ? error.message
+              : 'Could not transcribe the recording. Please try again.',
+            variant: 'destructive',
+          });
+        }
+      };
+
+      recorder.start();
       setVoiceListening(true);
-    } catch {
+
+      composerRecordingTimerRef.current = window.setTimeout(() => {
+        if (recorder.state !== 'inactive') {
+          recorder.stop();
+        }
+      }, 30000);
+    } catch (error) {
+      stream?.getTracks().forEach((track) => track.stop());
+      composerMicrophoneRef.current = null;
+      composerMediaRecorderRef.current = null;
+      composerAudioChunksRef.current = [];
       setVoiceListening(false);
-      toast({ title: 'Voice input failed', description: 'The microphone could not be started.', variant: 'destructive' });
+
+      toast({
+        title: 'Voice input failed',
+        description: error instanceof Error
+          ? error.message
+          : 'Check microphone permission and try again.',
+        variant: 'destructive',
+      });
     }
   };
 
