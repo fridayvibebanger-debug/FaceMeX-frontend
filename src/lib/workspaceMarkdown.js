@@ -534,7 +534,8 @@ export function renderWorkspaceMathML(source, display = false) {
 function isLikelyDollarMath(expression) {
   if (/\b(?:and|or|cost|costs|price|prices|dollar|dollars|usd|eur|gbp)\b/i.test(expression)) return false;
   if (/^\s*\d+(?:\.\d+)?\s*[+\-*/]\s*$/.test(expression)) return false;
-  return /[=+\-*\/^_{}()\[\]<>×÷√∑∫]|\\[a-zA-Z]+|\b[a-zA-Z]\b/.test(expression);
+  return /^\s*-?\d+(?:,\d{3})*(?:\.\d+)?\s*$/.test(expression) ||
+    /[=+\-*\/^_{}()\[\]<>×÷√∑∫]|\\[a-zA-Z]+|\b[a-zA-Z]\b/.test(expression);
 }
 
 export function tokenizeWorkspaceInline(source) {

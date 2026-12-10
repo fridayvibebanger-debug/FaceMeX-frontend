@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildWorkspaceConversationMessages } from './workspaceConversation.js';
+import { buildWorkspaceModeInstruction } from './workspaceResponse.js';
 
 test('preserves active conversation order, system guidance, and the latest prompt', () => {
   const messages = buildWorkspaceConversationMessages(
@@ -59,4 +60,22 @@ test('includes attached document text when building follow-up history', () => {
     '--- study-notes.txt ---',
     'Photosynthesis converts light energy into chemical energy.',
   ].join('\n'));
+});
+
+test('preserves the selected mode in the system message sent with the latest prompt', () => {
+  for (const mode of ['student', 'teacher', 'career']) {
+    const modeInstruction = buildWorkspaceModeInstruction(mode);
+    const messages = buildWorkspaceConversationMessages(
+      [],
+      'Help me with this task.',
+      modeInstruction,
+    );
+
+    assert.equal(messages[0].role, 'system');
+    assert.match(messages[0].content, new RegExp(`ACTIVE FACEMEX RESPONSE MODE: ${mode.toUpperCase()}`));
+    assert.deepEqual(messages[messages.length - 1], {
+      role: 'user',
+      content: 'Help me with this task.',
+    });
+  }
 });

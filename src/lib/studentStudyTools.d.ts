@@ -40,6 +40,16 @@ export function buildStudentStudyPlanPrompt(input: {
   challenge: string;
 }): string;
 
-export function parseStudentStudyPlan(answer: string, id?: string): StudentStudyPlan | null;
+export function requires21DayStudyPlan(input: {
+  goal: string;
+  examDate: string;
+  minutesPerDay: number;
+  challenge: string;
+}): boolean;
+export function parseStudentStudyPlan(
+  answer: string,
+  id?: string,
+  options?: { require21DayPlan?: boolean },
+): StudentStudyPlan | null;
 export function parseStudentStudyData(serialized: string | null): StudentStudyData;
 export function serializeStudentStudyData(data: StudentStudyData): string;

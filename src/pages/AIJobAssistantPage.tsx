@@ -168,6 +168,14 @@ import {
   tokenizeWorkspaceInline,
 } from '@/lib/workspaceMarkdown';
 import {
+  createMathAnswerFeedback,
+  createQuadraticDiagnostic,
+  gradeQuadraticDiagnostic,
+  parseMathAnswerAttempt,
+  parseMathEquation,
+  parseMathPracticeAttempt,
+} from '@/lib/workspaceMathTutor.js';
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -850,7 +858,7 @@ Style:
 - When useful, give steps or examples.
 - Use plain English by default and explain necessary technical terms.
 - Match the answer length to the question; for complex requests, include the essential steps, examples, limitations, and a practical next action.
-- For monetary amounts, use exactly one currency marker immediately before the number: use R once for South African rand and $ once for US dollars. Never duplicate or combine markers (for example, write R1,250 or $99, not R$$1,250 or $$99).
+- For monetary amounts, put exactly one currency marker directly before the number: use R for South African rand and $ for US dollars (for example, R1,250 or $99); never duplicate or combine currency markers. Use normal spelling and capitalization: capitalize R only when grammar, a proper name or acronym, a defined mathematical symbol, or a rand amount requires it. Never capitalize R inside an ordinary word (write "error", not "eRor").
 - If information is uncertain or missing, say what is unknown and ask one focused question only when it blocks a useful answer.
 - For programming or technical questions, explain the solution in plain English and give practical steps. Do not output code, code blocks, pseudocode, programming-language names, or programmer syntax, even when requested.
 - For educational help, teach the method with a clear example instead of only giving the final answer.
@@ -8115,6 +8123,120 @@ export default function AIJobAssistantPage() {
       return clarification;
     }
 
+    const addDeterministicMathResponse = (content: string, source: string) => {
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: safeId(),
+          role: 'assistant',
+          content,
+          createdAt: new Date().toISOString(),
+          saved: shouldAutoSaveEducation,
+          savedCategory: suggestedSavedCategory,
+          intent,
+          learning: activeLearningContext,
+        },
+      ]);
+      trackWorkspaceResponse({ intent, source, answer_length: content.length });
+      setBusy(false);
+      return content;
+    };
+
+    const startQuadraticDiagnostic =
+      /\bquadratic\b/i.test(finalPrompt) &&
+      /\b(?:diagnostic|assessment|test)\b/i.test(finalPrompt);
+    if (startQuadraticDiagnostic) {
+      return addDeterministicMathResponse(
+        createQuadraticDiagnostic(),
+        'deterministic_quadratic_diagnostic',
+      );
+    }
+
+    const latestDiagnostic = [...promptHistory]
+      .reverse()
+      .find((message) =>
+        message.role === 'assistant' &&
+        /Quadratic diagnostic: questions \d+-\d+ of 10/.test(message.content)
+      );
+    const diagnosticRange = latestDiagnostic?.content.match(
+      /Quadratic diagnostic: questions (\d+)-(\d+) of 10/
+    );
+    if (diagnosticRange) {
+      const firstQuestion = Number(diagnosticRange[1]);
+      const lastQuestion = Number(diagnosticRange[2]);
+      const diagnosticResult = gradeQuadraticDiagnostic(finalPrompt, firstQuestion, lastQuestion);
+      if (diagnosticResult) {
+        const records = new Map<number, { skill: string; status: string }>();
+        const recordPattern = /^\s*(\d+)\.\s+([^:\n]+):\s+(correct|needs another try|please clarify|not answered)\s*$/gm;
+        const previousRecords = promptHistory
+          .filter((message) => message.role === 'assistant')
+          .map((message) => message.content)
+          .concat(diagnosticResult.response);
+        for (const content of previousRecords) {
+          for (const match of content.matchAll(recordPattern)) {
+            records.set(Number(match[1]), {
+              skill: match[2].trim(),
+              status: match[3],
+            });
+          }
+        }
+        diagnosticResult.results.forEach((result, index) => {
+          if (result.status !== 'unanswered') {
+            records.set(firstQuestion + index, {
+              skill: result.skill,
+              status: result.status === 'correct'
+                ? 'correct'
+                : result.status === 'incorrect'
+                  ? 'needs another try'
+                  : 'please clarify',
+            });
+          }
+        });
+        const verifiedCount = [...records.values()].filter((item) =>
+          ['correct', 'needs another try'].includes(item.status)
+        ).length;
+        const correctCount = [...records.values()].filter((item) => item.status === 'correct').length;
+        const needsRevision = [...records.values()]
+          .filter((item) => item.status === 'needs another try')
+          .map((item) => item.skill);
+        const asksClarification = diagnosticResult.results.some((item) => item.status === 'ambiguous');
+        const progress = `\n\n**Progress so far:** ${correctCount} correct out of ${verifiedCount} answers I could verify.`;
+        if (asksClarification) {
+          return addDeterministicMathResponse(
+            `${diagnosticResult.response}${progress}\n\nPlease clarify the item marked “please clarify.” It has not been counted as wrong.\n\n${createQuadraticDiagnostic(firstQuestion, lastQuestion)}`,
+            'quadratic_diagnostic_clarification',
+          );
+        }
+        if (lastQuestion >= 10) {
+          const revisionSummary = needsRevision.length
+            ? `\n\n**Skills to revise first:** ${[...new Set(needsRevision)].join(', ')}.`
+            : '\n\nNo incorrect answers were identified among the answers I could verify.';
+          return addDeterministicMathResponse(
+            `${diagnosticResult.response}${progress}${revisionSummary}\n\nThis result reflects only this diagnostic in the current conversation.`,
+            'quadratic_diagnostic_completed',
+          );
+        }
+        const nextFirst = lastQuestion + 1;
+        const nextLast = Math.min(nextFirst + 2, 10);
+        return addDeterministicMathResponse(
+          `${diagnosticResult.response}${progress}\n\n${createQuadraticDiagnostic(nextFirst, nextLast)}`,
+          'quadratic_diagnostic_progress',
+        );
+      }
+    }
+
+    const previousMathQuestion = [...promptHistory]
+      .reverse()
+      .find((message) => message.role === 'user' && parseMathEquation(message.content))?.content || '';
+    const mathAttempt = parseMathPracticeAttempt(finalPrompt) ||
+      parseMathAnswerAttempt(finalPrompt, previousMathQuestion);
+    if (mathAttempt) {
+      const feedback = createMathAnswerFeedback(mathAttempt.question, mathAttempt.answer);
+      if (feedback) {
+        return addDeterministicMathResponse(feedback, 'deterministic_math_answer_check');
+      }
+    }
+
     const shouldAutoSearchJobs =
       intent === 'job-search' &&
       !hasAttachments &&
@@ -8326,6 +8448,12 @@ Mathematics learning response:
 - Keep the original question and mathematical conditions unchanged. If a symbol or handwriting is unclear, ask the learner to clarify it rather than guessing.
 - Use beginner-friendly language unless the learner asks for advanced detail. Identify the topic and define important variables or symbols briefly.
 - Explain the method in small, ordered steps. Show the formula, substitute the actual values, include every important calculation, and explain why key operations are valid.
+- For arithmetic, show each intermediate calculation and briefly explain it. For example, write "4 × 2 = 8, then 8 × 3 = 24" rather than only "24 (not 12)"; explain why an alternative answer is wrong when relevant. Use plain digits for ordinary numbers, never dollar signs; use \\( ... \\) for inline mathematics because $12$ looks like money.
+- If checking the learner's answer, solve independently and substitute the result into the original equation before calling it correct. Compare exact values, equivalent fractions, simplified radicals, and reasonable decimals; do not mark an answer correct from appearance alone. If the notation or working is ambiguous or unsupported, say what needs clarification rather than guessing.
+- For a mistake, name the learner's actual step, explain what went wrong in everyday language, show the corrected step, and offer one similar question. Do not praise a wrong answer or overwhelm the learner with several new ideas.
+- Proofread spelling and capitalization before replying. Keep r lowercase inside ordinary words (write "error", not "eRor"). Use uppercase R only when appropriate, such as at the start of a sentence, in a proper name or acronym, as a defined mathematical symbol, or immediately before a rand amount.
+- Use natural teacher language, not programming terms or internal AI details. Respect requests to explain more simply, go deeper, give another example, teach one step at a time, or hold back the answer until the learner has tried.
+- Track strengths, revision needs, repeated mistakes, assessment results, and independent problem-solving only when supported by this conversation. Do not invent scores or claim to remember progress from another session.
 - Use properly delimited LaTeX for equations: \\( ... \\) inline and $$ ... $$ on separate lines for display equations. Never expose raw LaTeX when it should be rendered.
 - Use concise sections such as "Understanding the question", "Step-by-step solution", "Final answer", "Check your answer", and "What this means"; omit sections that add no value and keep straightforward answers concise.
 - Verify arithmetic by substitution or an independent check where possible. State relevant restrictions and distinguish local from global extrema. For one-variable stationary-point questions, solve f'(x) = 0 and classify with f''(x); use the Hessian test only for multivariable functions.
