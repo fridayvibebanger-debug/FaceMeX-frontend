@@ -4,6 +4,7 @@ import {
   buildStudentStudyPlanPrompt,
   parseStudentStudyData,
   parseStudentStudyPlan,
+  requires21DayStudyPlan,
   serializeStudentStudyData,
 } from './studentStudyTools.js';
 
@@ -81,4 +82,57 @@ test('builds a study plan request from a learner goal and rejects an empty goal'
     minutesPerDay: 30,
     challenge: '',
   }));
+});
+
+test('requires a complete 21-day, 45-minute exam structure when that window is specified', () => {
+  const prompt = buildStudentStudyPlanPrompt({
+    goal: 'Prepare for my Mathematics exam in 21 days',
+    subject: 'Mathematics',
+    level: 'Grade 10',
+    curriculum: 'South Africa — CAPS / NSC',
+    examDate: '',
+    minutesPerDay: 45,
+    challenge: 'I struggle with fractions, negative numbers, and quadratic equations.',
+  });
+  assert.match(prompt, /exactly 21 daily tasks numbered day 1 through day 21/i);
+  assert.match(prompt, /5 minutes review previous learning, 10 minutes learn one concept, 15 minutes worked examples and practice, 10 minutes independent questions, and 5 minutes reviewing mistakes/i);
+  assert.match(prompt, /assessments on days 7 and 14/i);
+  assert.match(prompt, /final timed assessment on day 21/i);
+  assert.match(prompt, /fractions and negative numbers before harder quadratics/i);
+  assert.match(prompt, /share it in alignmentNote/i);
+  assert.equal(requires21DayStudyPlan({
+    goal: 'Prepare for a test in 21 days',
+    minutesPerDay: 45,
+    challenge: '',
+    examDate: '',
+  }), true);
+
+  const plan = JSON.parse(planResponse);
+  plan.tasks = Array.from({ length: 21 }, (_, index) => {
+    const day = index + 1;
+    const assessment = day === 7 || day === 14;
+    const finalAssessment = day === 21;
+    return {
+      day,
+      title: finalAssessment
+        ? 'Final timed assessment'
+        : assessment ? 'Weekly assessment' : `Study day ${day}`,
+      action: '5 min review; 10 min learn one concept; 15 min worked examples and practice; 10 min independent questions; 5 min review mistakes and record progress.' +
+        (finalAssessment ? ' Complete a timed assessment using the exam scope.' : assessment ? ' Complete a weekly assessment.' : ''),
+      minutes: 45,
+      successCheck: 'Record the completed questions and corrections.',
+    };
+  });
+  assert.equal(parseStudentStudyPlan(JSON.stringify(plan), 'plan-21-days', {
+    require21DayPlan: true,
+  }).tasks.length, 21);
+  plan.tasks[20].minutes = 30;
+  assert.equal(parseStudentStudyPlan(JSON.stringify(plan), 'plan-invalid', {
+    require21DayPlan: true,
+  }), null);
+  plan.tasks[20].minutes = 45;
+  plan.tasks[0].action = 'Spend 45 minutes on the assigned study topic.';
+  assert.equal(parseStudentStudyPlan(JSON.stringify(plan), 'plan-missing-schedule', {
+    require21DayPlan: true,
+  }), null);
 });

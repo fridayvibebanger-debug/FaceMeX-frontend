@@ -103,12 +103,28 @@ test('renders inline emphasis, code, links, images, and mathematical notation as
   assert.deepEqual(tokenizeWorkspaceInline('$C_{6}H_{12}O_{6} \\rightarrow O_{2}$'), [
     { type: 'math', text: 'C₆H₁₂O₆ → O₂', latex: 'C_{6}H_{12}O_{6} \\rightarrow O_{2}', display: false },
   ]);
+  assert.deepEqual(tokenizeWorkspaceInline('The answer is 24, not $12$.'), [
+    { type: 'text', text: 'The answer is 24, not ' },
+    { type: 'math', text: '12', latex: '12', display: false },
+    { type: 'text', text: '.' },
+  ]);
+  assert.deepEqual(tokenizeWorkspaceInline('Tickets cost $5 and $10 per person.'), [
+    { type: 'text', text: 'Tickets cost $5 and $10 per person.' },
+  ]);
   assert.equal(formatWorkspaceMath('\\(6 CO_{2} + 6 H_{2}O \\rightarrow C_{6}H_{12}O_{6} + 6 O_{2}\\)'),
     '6 CO₂ + 6 H₂O → C₆H₁₂O₆ + 6 O₂');
 });
 
 test('preserves unsupported LaTeX as readable plain text rather than delimiters', () => {
   assert.equal(formatWorkspaceMath('$\\frac{a}{b} \\approx \\sqrt{x}$'), '(a)/(b) ≈ √(x)');
+});
+
+test('renders a number wrapped in dollar delimiters as inline mathematics, not currency', () => {
+  assert.deepEqual(tokenizeWorkspaceInline('The answer is 24, not $12$.'), [
+    { type: 'text', text: 'The answer is 24, not ' },
+    { type: 'math', text: '12', latex: '12', display: false },
+    { type: 'text', text: '.' },
+  ]);
 });
 
 test('formats board explanations without leaking math delimiters or LaTeX commands', () => {

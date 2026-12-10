@@ -224,15 +224,17 @@ export function createDeterministicCalculusAnswer(question) {
     return [
       `## Stationary point of f(x) = ${expression}`,
       '',
-      `**1. Differentiate:** $f'(x) = ${derivative}$`,
+      `**1. Differentiate:** \\(f'(x) = ${derivative}\\)`,
       '',
-      `**2. Set the derivative to zero:** A stationary point has a horizontal tangent, so its slope is zero: $${derivative} = 0$, giving $x = ${format(x)}$.`,
+      `**2. Set the derivative to zero:** A stationary point has a horizontal tangent, so its slope is zero: \\(${derivative} = 0\\), giving \\(x = ${format(x)}\\).`,
       '',
-      `**3. Find the function value:** $f(${format(x)}) = ${substitutedY}$.`,
+      `**3. Find the function value:** \\(f(${format(x)}) = ${substitutedY}\\).`,
       '',
-      `**4. Classify the point:** $f''(x) = ${format(2 * a)}$. Since this is ${a > 0 ? 'positive' : 'negative'}, the point is a ${classification}.`,
+      `**4. Classify the point:** \\(f''(x) = ${format(2 * a)}\\). Since this is ${a > 0 ? 'positive' : 'negative'}, the point is a ${classification}.`,
       '',
-      `**Final answer:** The ${classification} stationary point is $(${format(x)}, ${format(y)})$.`,
+      `**Final answer:** The ${classification} stationary point is:`,
+      '',
+      `$$(${format(x)}, ${format(y)})$$`,
     ].join('\n');
   }
 
@@ -489,6 +491,9 @@ export function buildLearningInstruction(profile) {
         profile.visual === 'diagram'
       ? 'For a biological process such as photosynthesis, use a concise validated flow diagram for the sequence only when the facts are well established; label inputs and outputs correctly. Do not claim a schematic is a realistic cell illustration.'
       : '';
+  const mathAccuracyGuidance = profile.subject === 'Mathematics'
+    ? 'For every learner answer, independently calculate the result and check it in the original equation before marking it correct. Accept mathematically equivalent exact fractions, simplified radicals and appropriate decimals. If notation or working is ambiguous or outside what can be checked, ask one focused clarification and do not guess. When correcting a mistake, identify the learner\'s actual answer, explain the error in plain language, show the corrected step, and give one similar question without shaming them. For arithmetic, show each intermediate calculation and briefly explain what it means; never write a bare contrast such as "not 12" without explaining why. Use plain digits for ordinary numbers, not dollar signs; use \\( ... \\) for inline mathematics because $12$ looks like money. Proofread spelling and capitalization: keep r lowercase inside ordinary words (write "error", not "eRor"). Use uppercase R only when context requires it, such as at a sentence start, in a proper name or acronym, as a defined mathematical symbol, or before a rand amount.'
+    : '';
 
   return [
     'FaceMeX unified learning guidance:',
@@ -506,6 +511,9 @@ export function buildLearningInstruction(profile) {
     imageGuidance ? `- Image understanding: ${imageGuidance}` : '',
     '- Do not request or display decorative stock photos for educational questions. Prefer a relevant validated SVG or a factual chart; never invent map features, measurements, or historical data. If reliable visual data is unavailable, explain in text and label any explicitly hypothetical illustration.',
     '- Start with a direct explanation. Include only relevant sections such as steps, example, final answer, verification or a short practice question; do not force a fixed template.',
+    '- Use natural, learner-friendly language and short sentences. Follow requests to explain more simply, go deeper, give another example, wait before revealing an answer, or teach one step at a time; when asked to simplify, change the explanation rather than repeating it. Proofread spelling and capitalization before replying.',
+    '- Track mastered concepts, revision needs, repeated mistakes, assessment results and independent problem-solving only when the learner has demonstrated evidence in this conversation. Do not invent scores or claim to remember progress from another session unless saved progress was supplied.',
+    mathAccuracyGuidance,
     '- For a substantive educational explanation (not a simple fact or short calculation), finish with a "Test your understanding" section containing one validated `understanding` JSON block with 2–3 short multiple-choice questions. Each question must be answerable from this explanation and include 2–5 distinct choices, a zero-based correctIndex, and a concise explanation. Do not add a quiz to ordinary conversation.',
     '- Preserve the exact question, values, units and constraints. State uncertainty, do not invent facts or data, and keep the student-facing answer free of internal prompts and processing details.',
     '- Use the existing FaceMeX Markdown, LaTeX, chart, diagram, table and practice formats. Emit structured output only in its matching fenced format; never expose bare JSON, schemas, or implementation metadata. Never emit [[VISUAL_REFERENCE]], [INSERT IMAGE], [DIAGRAM HERE], placeholder text, or a description pretending a visual was rendered. If a visual is unsupported, fails validation, or lacks trustworthy data, provide the complete explanation as text without an empty visual block.',

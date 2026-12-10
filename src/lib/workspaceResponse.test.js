@@ -77,8 +77,15 @@ test('builds distinct actionable student, teacher, and career response modes', (
   assert.match(career, /ACTIVE FACEMEX RESPONSE MODE: CAREER/);
   assert.match(career, /concrete next steps/);
   assert.match(student, /starting from zero/);
+  assert.match(student, /uploaded PDFs, notes, worksheets/);
+  assert.match(student, /do not force every response into a quiz/);
   assert.match(teacher, /observable/);
+  assert.match(teacher, /actual learner responses or verified, authorized class data/);
+  assert.match(teacher, /Never invent student identities, learner counts, scores, results/);
+  assert.match(teacher, /Teaching materials alone are not evidence of learner performance/);
   assert.match(career, /early-career users/);
+  assert.match(career, /job description supplied by the user or verified FaceMeX results/);
+  assert.match(career, /Do not promise employment or claim that a qualification guarantees a job/);
   assert.match(career, /business starters/);
   assert.match(career, /existing business owners/);
   assert.match(career, /unsure what they can do/);
@@ -117,7 +124,6 @@ test('validates grounded understanding quizzes before rendering', () => {
   assert.equal(parseWorkspaceUnderstanding(JSON.stringify({
     questions: quiz.questions.map((question) => ({ ...question, choices: ['same', 'same'] })),
   })), null);
-
   const rendered = normalizeWorkspaceAnswerForDisplay(
     `A water molecule has two hydrogen atoms.\n\n\`\`\`understanding\n${JSON.stringify(quiz)}\n\`\`\``,
     'Explain how water molecules form.',

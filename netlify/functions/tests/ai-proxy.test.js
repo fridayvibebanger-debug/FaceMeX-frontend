@@ -65,8 +65,10 @@ test('reply route forwards auth and returns the backend JSON response', async ()
 test('pro job assistant and workspace routes both reach the shared AI backend', async () => {
   const originalFetch = globalThis.fetch;
   const forwardedUrls = [];
-  globalThis.fetch = async (url) => {
+  const forwardedBodies = [];
+  globalThis.fetch = async (url, options) => {
     forwardedUrls.push(String(url));
+    forwardedBodies.push(JSON.parse(options.body));
     return new Response(JSON.stringify({ success: true, response: 'Workspace answer.' }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
@@ -74,11 +76,19 @@ test('pro job assistant and workspace routes both reach the shared AI backend', 
   };
 
   try {
-    const proResult = await handler(createEvent('/.netlify/functions/ai-proxy/pro/job-assistant'));
+    const modeMessages = [
+      { role: 'system', content: 'ACTIVE FACEMEX RESPONSE MODE: TEACHER' },
+      { role: 'user', content: 'Prepare a lesson from this material.' },
+    ];
+    const proResult = await handler(createEvent(
+      '/.netlify/functions/ai-proxy/pro/job-assistant',
+      { messages: modeMessages },
+    ));
     const workspaceResult = await handler(createEvent('/.netlify/functions/ai-proxy/workspace'));
 
     assert.equal(proResult.statusCode, 200);
     assert.equal(workspaceResult.statusCode, 200);
+    assert.deepEqual(forwardedBodies[0].messages, modeMessages);
     assert.deepEqual(forwardedUrls, [
       'https://facemex-backend-4akg.onrender.com/api/ai/pro/job-assistant',
       'https://facemex-backend-4akg.onrender.com/api/ai/workspace',

@@ -228,7 +228,7 @@ test('clarifies missing derivative inputs and solves the requested cubic and qua
   );
   assert.match(stationary, /f'\(x\) = 2x - 4/);
   assert.match(stationary, /f''\(x\) = 2/);
-  assert.match(stationary, /minimum stationary point is \$\$\(2, -1\)\$\$/);
+  assert.match(stationary, /minimum stationary point is:[\s\S]*\$\$\(2, -1\)\$\$/);
   assert.equal(createDeterministicCalculusAnswer('Find stationary points of f(x) = x^2 +.'), null);
 });
 
@@ -260,4 +260,19 @@ test('validates structured visuals and practice while preserving the textual ans
   assert.deepEqual(validateLearningResponse(
     'Equation.\n\n```equation-balance\n{"reactants":[{"formula":"H2","coefficient":1}],"products":[{"formula":"H2O","coefficient":1}],"explanation":"Invalid."}\n```',
   ).issues, ['invalid-equation-balance']);
+});
+
+test('builds mathematics guidance for verification, natural feedback, and evidence-based progress', () => {
+  const profile = createLearningContext('I need help solving quadratic equations.');
+  const instruction = buildLearningInstruction(profile);
+  assert.match(instruction, /independently calculate the result and check it in the original equation/i);
+  assert.match(instruction, /explain the error in plain language/i);
+  assert.match(instruction, /show each intermediate calculation/i);
+  assert.match(instruction, /not 12.*without explaining why/i);
+  assert.match(instruction, /plain digits for ordinary numbers, not dollar signs/i);
+  assert.match(instruction, /write "error", not "eRor"/);
+  assert.match(instruction, /uppercase R only when context requires it/i);
+  assert.match(instruction, /go deeper/i);
+  assert.match(instruction, /only when the learner has demonstrated evidence in this conversation/i);
+  assert.match(instruction, /do not invent scores or claim to remember progress from another session/i);
 });
