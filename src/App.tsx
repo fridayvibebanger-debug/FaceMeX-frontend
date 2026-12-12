@@ -11,6 +11,7 @@ import {
 import {
   FACEMEX_EMAIL_ASSISTANT_AVAILABLE,
 } from '@/lib/featureAvailability';
+import { isSupabaseConfigured } from '@/lib/supabaseClient';
 
 import { useAuthStore } from './store/authStore';
 
@@ -75,6 +76,7 @@ const TestAI = lazy(() => import('./pages/TestAI'));
 import TierSync from '@/components/auth/TierSync';
 import LiveNotificationListener from '@/components/LiveNotificationListener';
 import GlobalCallListener from '@/components/calls/GlobalCallListener';
+import { getAuthenticatedReturnTo } from '@/lib/authReturnTo';
 const AiUtilsTest = lazy(() => import('./pages/AiUtilsTest'));
 const CareerAIPage = lazy(() => import('./pages/CareerAIPage'));
 const PublicSeoPage = lazy(() => import('./pages/PublicSeoPage'));
@@ -102,18 +104,36 @@ function PublicSignupRoute() {
 
 function PublicAuthRoute() {
   const { isAuthenticated, isInitialized } = useAuthStore();
+  const location = useLocation();
 
   if (!isInitialized && !isAuthenticated) {
     return <AuthPage />;
   }
 
-  return isAuthenticated ? <Navigate to={DEFAULT_AUTHENTICATED_ROUTE} replace /> : <AuthPage />;
+  return isAuthenticated
+    ? <Navigate to={getAuthenticatedReturnTo(location.search)} replace />
+    : <AuthPage />;
+}
+
+function WorkspaceFeatureRedirect({ panel }: { panel: 'tracker' | 'assigned-tasks' }) {
+  const location = useLocation();
+  const query = new URLSearchParams(location.search);
+  query.set('workspace', panel);
+  return <Navigate to={`/ai/job-assistant?${query.toString()}`} replace />;
 }
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { isAuthenticated, isInitialized } = useAuthStore();
   const returnTo = `${location.pathname}${location.search}${location.hash}`;
+  const isLocalWorkspacePreview =
+    import.meta.env.DEV &&
+    [DEFAULT_AUTHENTICATED_ROUTE, '/ai/pdf-chat', '/tracker', '/assigned-tasks'].includes(location.pathname) &&
+    new URLSearchParams(location.search).get('preview') === '1';
+
+  if (isLocalWorkspacePreview) {
+    return <>{children}</>;
+  }
 
   if (!isInitialized && !isAuthenticated) {
     return <AuthPage />;
@@ -795,6 +815,24 @@ function App() {
           element={
             <ProtectedRoute>
               <AIJobAssistantPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/tracker"
+          element={
+            <ProtectedRoute>
+              <WorkspaceFeatureRedirect panel="tracker" />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/assigned-tasks"
+          element={
+            <ProtectedRoute>
+              <WorkspaceFeatureRedirect panel="assigned-tasks" />
             </ProtectedRoute>
           }
         />

@@ -25,6 +25,7 @@ import {
   parseWorkspaceVisualization,
   selectRelevantWorkspaceImages,
   selectRelevantYouTubeLessonVideos,
+  shouldShowWorkspaceVideosForResponse,
 } from './workspaceResponse.js';
 import {
   prepareWorkspaceSpeechText,
@@ -868,6 +869,14 @@ test('plans images and videos when the request makes them relevant', () => {
   assert.equal(photosynthesisPlan.category, 'education-science-technology');
   assert.equal(photosynthesisPlan.showImages, true);
   assert.equal(photosynthesisPlan.showVideos, true);
+  assert.equal(shouldShowWorkspaceVideosForResponse(
+    photosynthesisPlan,
+    'Photosynthesis is how green plants use light to make food.',
+  ), true);
+  assert.equal(shouldShowWorkspaceVideosForResponse(
+    photosynthesisPlan,
+    'Here is how to prepare for a job interview.',
+  ), false);
 
   const solarPlan = createWorkspaceMediaPlan('Explain how solar panels generate electricity.');
   assert.equal(solarPlan.showImages, true);
@@ -1012,6 +1021,24 @@ test('keeps image and video media plans independent', () => {
   assert.deepEqual([none.showImages, none.showVideos], [false, false]);
 });
 
+test('automatically plans topic-matched videos for student math replies', () => {
+  const plan = createWorkspaceMediaPlan(
+    'Solve 2x + 3 = 7.',
+    '',
+    { subject: 'Mathematics', topic: 'Linear equations' },
+  );
+  assert.equal(plan.showVideos, true);
+  assert.equal(plan.videoQuery, 'Linear equations');
+  assert.equal(shouldShowWorkspaceVideosForResponse(
+    plan,
+    'A linear equation has the variable to the first power. Subtract 3 from both sides, then divide by 2.',
+  ), true);
+  assert.equal(shouldShowWorkspaceVideosForResponse(
+    plan,
+    'Here are some study tips for your exam.',
+  ), false);
+});
+
 test('plans images and lessons together when both are relevant', () => {
   const both = createWorkspaceMediaPlan('Explain photosynthesis and show me relevant videos.');
   assert.equal(both.showImages, true);
@@ -1044,6 +1071,19 @@ test('selects up to two distinct YouTube results that match the requested topic'
       { videoId: 'solarright1', title: 'How solar panels generate electricity' },
     ], 'Explain how solar panels generate electricity'),
     [{ videoId: 'solarright1', title: 'How solar panels generate electricity' }],
+  );
+  const topicVideos = [
+    { videoId: 'photoanswer1', title: 'Photosynthesis uses light energy to make food' },
+    { videoId: 'lightanswer01', title: 'Light energy in plant cells' },
+  ];
+  assert.deepEqual(
+    selectRelevantYouTubeLessonVideos(
+      topicVideos,
+      'photosynthesis light energy',
+      2,
+      'Photosynthesis uses light to help plants make food.',
+    ),
+    [topicVideos[0]],
   );
 });
 

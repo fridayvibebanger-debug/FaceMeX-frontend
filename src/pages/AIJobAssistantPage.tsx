@@ -112,7 +112,6 @@ import {
   createSolveForXGuidanceResponse,
   createWorkspaceMediaPlan,
   extractYouTubeUrlFromText,
-  isWorkspaceVideoRelevantToResponse,
   isMathematicsQuestion,
   isYouTubeSummaryRequest,
   normalizeWorkspaceAnswerForDisplay,
@@ -129,6 +128,7 @@ import {
   parseWorkspaceFollowUp,
   parseWorkspaceVisualization,
   selectRelevantYouTubeLessonVideos,
+  shouldShowWorkspaceVideosForResponse,
   type WorkspaceVisualization,
   type WorkspaceCalculator,
   type WorkspaceUnderstanding,
@@ -191,6 +191,8 @@ import VoiceStatus, { type VoiceSessionStatus } from '@/components/voice-mode/Vo
 import '@/components/voice-mode/VoiceModeScreen.css';
 
 const PracticalLabLibrary = lazy(() => import('./PracticalLabLibrary'));
+const TeacherTrackerPage = lazy(() => import('./TeacherTrackerPage'));
+const AssignedTasksPage = lazy(() => import('./AssignedTasksPage'));
 
 import {
   trackButtonClick,
@@ -213,6 +215,84 @@ type SavedCategory =
   | 'assignments'
   | 'youtube_lessons'
   | 'institution_applications';
+
+const WORKSPACE_MODE_COPY: Record<ComposerMode, {
+  placeholder: string;
+  suggestions: readonly { label: string; prompt: string }[];
+}> = {
+  student: {
+    placeholder: 'What are you trying to understand?',
+    suggestions: [
+      { label: 'Explain a topic', prompt: 'What are you trying to understand?' },
+      { label: 'Assessment prep', prompt: 'Help me prepare for an assessment.' },
+      { label: 'Explain + practise', prompt: 'Explain this material and test my understanding.' },
+    ],
+  },
+  teacher: {
+    placeholder: 'What are you preparing for your learners?',
+    suggestions: [
+      { label: 'Lesson plan', prompt: 'Create a lesson from my material.' },
+      { label: 'Class activity', prompt: 'Create a classroom activity from my material.' },
+      { label: 'Learner support', prompt: 'Help me identify where learners need support.' },
+    ],
+  },
+  career: {
+    placeholder: 'What skill are you working on?',
+    suggestions: [
+      { label: 'Build a job skill', prompt: 'What skill are you working on?' },
+      { label: 'Job preparation', prompt: 'Help me prepare for a job.' },
+      { label: 'Workplace practice', prompt: 'Turn this knowledge into a practical skill.' },
+    ],
+  },
+};
+
+function WorkspaceModeSuggestions({
+  suggestions,
+  appearanceMode,
+  onSelect,
+}: {
+  suggestions: readonly { label: string; prompt: string }[];
+  appearanceMode: AppearanceMode;
+  onSelect: (suggestion: string) => void;
+}) {
+  const toneClasses = appearanceMode === 'light'
+    ? 'border-black/10 bg-white/75 text-[#555] hover:bg-black/5'
+    : 'border-white/10 bg-white/[0.04] text-white/75 hover:bg-white/[0.08]';
+  const chipClasses = `flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs leading-4 ${toneClasses}`;
+
+  return (
+    <div
+      role="group"
+      aria-label="Suggested prompts"
+      className="fm-workspace-suggestions pointer-events-auto mx-auto mt-3 w-full max-w-[560px] overflow-hidden"
+    >
+      <div className="fm-workspace-suggestions-track flex w-max items-center">
+        <div aria-hidden="true" className="flex shrink-0 items-center gap-2 pr-2">
+          {suggestions.map(({ label }) => (
+            <span key={label} className={chipClasses}>{label}</span>
+          ))}
+        </div>
+        <div className="flex shrink-0 items-center gap-2 pr-2">
+          {suggestions.map(({ label, prompt }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => onSelect(prompt)}
+              className={`${chipClasses} transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div aria-hidden="true" className="flex shrink-0 items-center gap-2 pr-2">
+          {suggestions.map(({ label }) => (
+            <span key={label} className={chipClasses}>{label}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 type WorkspaceImage = {
   id: string;
@@ -5344,6 +5424,9 @@ function CompactAssistantJobCard({
 export default function AIJobAssistantPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const pdfChatPath = new URLSearchParams(location.search).get('preview') === '1'
+    ? '/ai/pdf-chat?preview=1'
+    : '/ai/pdf-chat';
   const { projectId: routeProjectId } = useParams<{ projectId?: string }>();
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -5377,7 +5460,7 @@ export default function AIJobAssistantPage() {
   const voiceModeConversationModeRef = useRef<'continuous' | 'tap'>('continuous');
 
   const userStore = useUserStore() as any;
-  const { tier, hasTier, loadMe, teacherPlan } = userStore;
+  const { tier, hasTier, loadMe } = userStore;
 
   const currentTier = normalizeTier(tier);
   const creatorPlus = isCreatorPlusTier(currentTier, hasTier);
@@ -5401,29 +5484,6 @@ export default function AIJobAssistantPage() {
       document.removeEventListener('visibilitychange', refreshEntitlements);
     };
   }, [loadMe]);
-
-  useEffect(() => {
-    if (new URLSearchParams(location.search).get('mode') !== 'teacher') return;
-
-    let cancelled = false;
-    void loadMe().then(() => {
-      if (cancelled) return;
-      navigate(
-        useUserStore.getState().teacherPlan
-          ? '/ai/pdf-chat?mode=teacher'
-          : '/facemex-plus?audience=teachers',
-        { replace: true },
-      );
-    }).catch((error) => {
-      if (cancelled) return;
-      console.error('FaceMeX could not verify the teacher subscription', error);
-      navigate('/facemex-plus?audience=teachers', { replace: true });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [loadMe, location.search, navigate]);
 
   const [isReturningWorkspaceUser, setIsReturningWorkspaceUser] = useState<boolean | null>(null);
   const trackedWelcomeVisitKeysRef = useRef(new Set<string>());
@@ -5487,6 +5547,8 @@ export default function AIJobAssistantPage() {
     kind: 'chart' | 'diagram';
   } | null>(null);
   const [trackerOpen, setTrackerOpen] = useState(false);
+  const [trackerInitialAction, setTrackerInitialAction] = useState<'invite' | 'assign' | null>(null);
+  const [assignedTasksOpen, setAssignedTasksOpen] = useState(false);
   const [jobsOpen, setJobsOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() => (typeof window !== 'undefined' ? window.innerWidth < 1024 : false));
@@ -5516,9 +5578,26 @@ export default function AIJobAssistantPage() {
     jobs: [] as LocalVerifiedJob[],
   });
   const [watchPanelOpen, setWatchPanelOpen] = useState(false);
-    const [responseMode, setResponseMode] = useState<ComposerMode | null>(() =>
-      null
+    const requestedResponseMode = new URLSearchParams(location.search).get('mode');
+    const [responseMode, setResponseMode] = useState<ComposerMode>(() =>
+      requestedResponseMode === 'teacher' || requestedResponseMode === 'career'
+        ? requestedResponseMode
+        : 'student'
     );
+
+    useEffect(() => {
+      const params = new URLSearchParams(location.search);
+      const workspace = params.get('workspace');
+      if (workspace === 'tracker') {
+        setAssignedTasksOpen(false);
+        setTrackerInitialAction(params.get('invite') === '1' ? 'invite' : params.get('assign') === '1' ? 'assign' : null);
+        setTrackerOpen(true);
+      } else if (workspace === 'assigned-tasks') {
+        setTrackerOpen(false);
+        setTrackerInitialAction(null);
+        setAssignedTasksOpen(true);
+      }
+    }, [location.search]);
   const [subscriptionOpen, setSubscriptionOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [projectFilter, setProjectFilter] = useState<'all' | 'created'>('all');
@@ -5610,6 +5689,7 @@ export default function AIJobAssistantPage() {
   }, [deepSeekLimit, deepSeekUsage]);
 
   const hasProAccess = hasTier('pro');
+  const hasTeacherAccess = Boolean(userStore.teacherPlan) || import.meta.env.DEV;
 
   const remainingAIUses = useMemo(() => {
     if (deepSeekLimit === null) return null;
@@ -5659,7 +5739,8 @@ export default function AIJobAssistantPage() {
 
   const showMobileBlankWorkspace = !isDesktopViewport && chatMessages.length === 0 && !busy && !selectedWatchVideo && !selectedProjectId;
 
-  const composerPlaceholder = 'Ask FaceMeX';
+  const modeCopy = WORKSPACE_MODE_COPY[responseMode];
+  const composerPlaceholder = isMobileViewport ? 'Ask FaceMeX' : modeCopy.placeholder;
 
   const savedMessages = useMemo(() => {
     return messages.filter((message) => message.saved && message.savedCategory);
@@ -6965,12 +7046,24 @@ export default function AIJobAssistantPage() {
   };
 
   const openJobTracker = () => {
-    if (!hasProAccess) {
-      navigate('/facemex-plus');
-      return;
-    }
-
+    setTrackerInitialAction(null);
+    setAssignedTasksOpen(false);
     setTrackerOpen(true);
+  };
+
+  const openTeacherTrackerAction = (action: 'invite' | 'assign') => {
+    setTrackerInitialAction(action);
+    setAssignedTasksOpen(false);
+    setTrackerOpen(true);
+  };
+
+  const closeWorkspacePanel = () => {
+    setTrackerOpen(false);
+    setAssignedTasksOpen(false);
+    setTrackerInitialAction(null);
+    if (new URLSearchParams(location.search).has('workspace')) {
+      navigate('/ai/job-assistant', { replace: true });
+    }
   };
 
   const openPracticalLab = () => {
@@ -8609,10 +8702,7 @@ ${intent === 'job-search' ? JSON.stringify(sortedLocalJobs.slice(0, 40), null, 2
         activeLearningContext,
       );
       const showResponseImages = mediaPlan.showImages;
-      const showResponseVideos = mediaPlan.showVideos && (
-        !activeLearningContext ||
-        /\b(?:video|youtube|watch|tutorial)\b|\bfind\b.{0,30}\blesson\b/i.test(finalPrompt)
-      ) && isWorkspaceVideoRelevantToResponse(mediaPlan.videoQuery, displayAnswer);
+      const showResponseVideos = shouldShowWorkspaceVideosForResponse(mediaPlan, displayAnswer);
       const hasMediaPlan = !usageLimitReached && (showResponseImages || showResponseVideos);
 
       setMessages((prev) => [
@@ -8694,6 +8784,7 @@ ${intent === 'job-search' ? JSON.stringify(sortedLocalJobs.slice(0, 40), null, 2
                 videoCandidates,
                 mediaPlan.videoQuery,
                 2,
+                displayAnswer,
               ).map((video) => ({
                 id: video.videoId,
                 title: video.title,
@@ -10453,6 +10544,15 @@ Start with the most useful next action. Do not invent personal details, course r
   return (
     <div className={`fm-ai-workspace fm-theme-${appearanceMode} fixed inset-0 z-50 flex h-[100dvh] max-h-[100dvh] w-screen max-w-full min-w-0 overflow-hidden bg-[#0d0d0d] text-white lg:bg-white lg:text-slate-900`}>
       <style>{`
+        @keyframes fmWorkspaceSuggestionsSlideRight {
+          from {
+            transform: translateX(-33.333333%);
+          }
+          to {
+            transform: translateX(0);
+          }
+        }
+
         @keyframes fmSoftFloatIn {
           from {
             opacity: 0;
@@ -11045,7 +11145,7 @@ Start with the most useful next action. Do not invent personal details, course r
           }
 
           .fm-ai-workspace footer > div {
-            max-width: 640px;
+            max-width: 560px;
           }
 
           .fm-ai-workspace .fm-composer-card {
@@ -11092,7 +11192,7 @@ Start with the most useful next action. Do not invent personal details, course r
 
           .fm-ai-workspace .fm-desktop-empty-heading {
             position: absolute;
-            top: calc(50% - 66px);
+            top: calc(50% - 86px);
             left: 24px;
             right: 24px;
             display: flex;
@@ -11938,6 +12038,11 @@ Start with the most useful next action. Do not invent personal details, course r
             transform: none !important;
           }
 
+          .fm-workspace-suggestions-track {
+            animation: none !important;
+            transform: translateX(-33.333333%) !important;
+          }
+
         }
 
         @media (min-width: 1024px) {
@@ -12106,6 +12211,19 @@ Start with the most useful next action. Do not invent personal details, course r
           .fm-ai-workspace .fm-markdown-quote {
             border-color: #d4d4d4 !important;
             color: #666 !important;
+          }
+
+          .fm-ai-workspace .fm-workspace-suggestions-track {
+            animation: fmWorkspaceSuggestionsSlideRight 30s linear infinite;
+          }
+
+          .fm-ai-workspace .fm-workspace-suggestions:hover .fm-workspace-suggestions-track {
+            animation-play-state: paused;
+          }
+
+          .fm-ai-workspace .fm-workspace-suggestions:focus-within .fm-workspace-suggestions-track {
+            animation: none;
+            transform: translateX(-33.333333%);
           }
 
           .fm-ai-workspace .fm-user-prompt-bubble {
@@ -12579,7 +12697,7 @@ Start with the most useful next action. Do not invent personal details, course r
 
           .fm-ai-workspace .fm-mobile-empty-heading {
             position: absolute;
-            top: calc(35% + 4px);
+            top: calc(36% + 4px);
             right: 16px;
             left: 16px;
             display: flex;
@@ -12616,6 +12734,37 @@ Start with the most useful next action. Do not invent personal details, course r
             top: auto !important;
             bottom: 0 !important;
             padding: 8px 12px calc(env(safe-area-inset-bottom) + 12px) !important;
+          }
+
+          .fm-ai-workspace section.fm-mobile-empty footer > div:first-child,
+          .fm-ai-workspace footer .fm-universal-composer-card {
+            max-width: 640px;
+          }
+
+          .fm-ai-workspace footer .fm-universal-composer-card {
+            min-height: 48px;
+            padding: 4px 6px;
+            border-radius: 999px;
+          }
+
+          .fm-ai-workspace footer .fm-universal-composer-row {
+            min-height: 38px;
+          }
+
+          .fm-ai-workspace footer .fm-universal-composer-row textarea {
+            min-height: 38px !important;
+            height: 38px !important;
+            max-height: 38px !important;
+            padding-top: 8px !important;
+            padding-bottom: 8px !important;
+          }
+
+          .fm-ai-workspace footer .fm-universal-composer-row > div:first-child button,
+          .fm-ai-workspace footer .fm-universal-composer-row button[aria-label='Start voice input'],
+          .fm-ai-workspace footer .fm-universal-composer-row button[aria-label='Send'] {
+            width: 38px;
+            height: 38px;
+            min-height: 38px;
           }
         }
 
@@ -12699,9 +12848,9 @@ Start with the most useful next action. Do not invent personal details, course r
           }
 
           .fm-ai-workspace.fm-theme-dark .fm-premium-drawer {
-            width: 242px !important;
-            max-width: 242px !important;
-            flex: 0 0 242px !important;
+            width: 224px !important;
+            max-width: 224px !important;
+            flex: 0 0 224px !important;
             border-color: #262626 !important;
             background: #0f0f0f !important;
           }
@@ -12742,7 +12891,7 @@ Start with the most useful next action. Do not invent personal details, course r
 
           .fm-ai-workspace.fm-theme-dark footer > div {
             width: 100%;
-            max-width: 640px !important;
+            max-width: 560px !important;
           }
 
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card {
@@ -12796,6 +12945,7 @@ Start with the most useful next action. Do not invent personal details, course r
             box-shadow: none !important;
           }
         }
+
       `}</style>
 
       <aside className="fm-desktop-sidebar hidden">
@@ -12829,12 +12979,12 @@ Start with the most useful next action. Do not invent personal details, course r
             type="button"
             onClick={openJobTracker}
             className={`mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
-              hasProAccess ? 'text-[#555] hover:bg-[#ececeb] hover:text-[#222]' : 'text-[#777] hover:bg-[#ececeb] hover:text-[#222]'
+              hasTeacherAccess ? 'text-[#555] hover:bg-[#ececeb] hover:text-[#222]' : 'text-[#777] hover:bg-[#ececeb] hover:text-[#222]'
             }`}
           >
             <Clock className="h-4 w-4" />
             <span className="min-w-0 flex-1">Tracker</span>
-            {!hasProAccess && <ShieldCheck className="h-3.5 w-3.5 text-[#999]" />}
+            {!hasTeacherAccess && <ShieldCheck className="h-3.5 w-3.5 text-[#999]" />}
           </button>
 
           <button
@@ -12917,7 +13067,7 @@ Start with the most useful next action. Do not invent personal details, course r
 
           <button
             type="button"
-            onClick={() => navigate('/ai/pdf-chat')}
+            onClick={() => navigate(pdfChatPath)}
             className="mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-[#555] transition hover:bg-[#ececeb] hover:text-[#222]"
           >
             <FileStack className="h-4 w-4" />
@@ -13327,25 +13477,29 @@ Start with the most useful next action. Do not invent personal details, course r
           <div ref={workspaceScrollRef} className="fm-chat-scroll relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-[320px] pt-4 sm:px-5 sm:pb-[340px] lg:px-6 lg:pb-32 lg:pt-8">
             {!isMobileViewport && chatMessages.length === 0 && !busy && !selectedWatchVideo && !activeProject && (
               <div className="fm-desktop-empty-heading">
-                <RotatingWelcomeHeading
-                  className="fm-welcome-heading text-center text-[24px] font-medium leading-8 text-white lg:text-[#292929]"
-                  firstName={firstName}
-                  isReturning={isReturningWorkspaceUser}
-                />
+                <div className="flex w-full max-w-[840px] flex-col items-center gap-3">
+                  <RotatingWelcomeHeading
+                    className="fm-welcome-heading text-center text-[24px] font-medium leading-8 text-white lg:text-[#292929]"
+                    firstName={firstName}
+                    isReturning={isReturningWorkspaceUser}
+                  />
+                </div>
               </div>
             )}
 
             {showMobileBlankWorkspace && (
-              <div className="fm-mobile-empty-heading" aria-hidden="true">
-                <RotatingWelcomeHeading
-                  className="fm-welcome-heading"
-                  firstName={firstName}
-                  isReturning={isReturningWorkspaceUser}
-                />
+              <div className="fm-mobile-empty-heading">
+                <div className="flex w-full flex-col items-center gap-2">
+                  <RotatingWelcomeHeading
+                    className="fm-welcome-heading"
+                    firstName={firstName}
+                    isReturning={isReturningWorkspaceUser}
+                  />
+                </div>
               </div>
             )}
 
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 lg:max-w-[640px] lg:gap-6 lg:pb-8">
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 lg:max-w-[560px] lg:gap-6 lg:pb-8">
 
               {activeProject && chatMessages.length === 0 && !busy && !selectedWatchVideo && (
                 <div className="flex min-h-[48vh] flex-col items-center justify-center px-5 text-center">
@@ -13661,13 +13815,13 @@ Start with the most useful next action. Do not invent personal details, course r
           </div>
 
           <footer className="absolute inset-x-0 bottom-0 z-10 border-t border-white/5 bg-[#0d0d0d]/95 p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] dark:border-white/5 dark:bg-[#111]/95 sm:p-4 lg:border-white/10 lg:bg-[#111111] lg:px-6 lg:pb-6">
-            <p className={`mx-auto mb-2 hidden w-full max-w-[640px] text-center text-[11px] leading-4 lg:block lg:w-4/5 ${
+            <p className={`mx-auto mb-2 hidden w-full max-w-[640px] text-center text-[11px] leading-4 lg:block lg:w-4/5 lg:max-w-[560px] ${
               appearanceMode === 'light' ? 'text-[#888]' : 'text-white/40'
             }`}>
               FaceMeX can make mistakes. Check important information.
             </p>
             <UniversalComposer
-              className="mx-auto w-full max-w-[640px]"
+              className="mx-auto w-full max-w-[640px] lg:max-w-[560px]"
               value={prompt}
               onChange={setPrompt}
               onSend={() => sendPrompt()}
@@ -13712,25 +13866,32 @@ Start with the most useful next action. Do not invent personal details, course r
                   icon: <FileText className="h-4 w-4" aria-hidden="true" />,
                   onSelect: () => fileInputRef.current?.click(),
                 },
-                {
-                  id: 'voice-mode',
-                  label: 'Voice conversation',
-                  icon: <AudioLines className="h-4 w-4" aria-hidden="true" />,
-                  disabled: !FACEMEX_VOICE_CONVERSATION_AVAILABLE,
-                  disabledReason: 'Coming soon.',
-                  onSelect: startVoiceMode,
-                },
+                ...(responseMode === 'teacher'
+                  ? [
+                      {
+                        id: 'add-learners',
+                        label: 'Add Learners',
+                        icon: <Plus className="h-4 w-4" aria-hidden="true" />,
+                        onSelect: () => openTeacherTrackerAction('invite'),
+                      },
+                      {
+                        id: 'assign-task',
+                        label: 'Assign Task',
+                        icon: <Plus className="h-4 w-4" aria-hidden="true" />,
+                        onSelect: () => openTeacherTrackerAction('assign'),
+                      },
+                    ] satisfies ComposerMenuOption[]
+                  : [{
+                      id: 'voice-mode',
+                      label: 'Voice conversation',
+                      icon: <AudioLines className="h-4 w-4" aria-hidden="true" />,
+                      disabled: !FACEMEX_VOICE_CONVERSATION_AVAILABLE,
+                      disabledReason: 'Coming soon.',
+                      onSelect: startVoiceMode,
+                    }]),
               ] satisfies ComposerMenuOption[]}
               selectedMode={responseMode}
-              onSelectMode={(mode) => {
-                if (mode === 'teacher') {
-                  navigate(teacherPlan
-                    ? '/ai/pdf-chat?mode=teacher'
-                    : '/facemex-plus?audience=teachers');
-                  return;
-                }
-                setResponseMode(mode);
-              }}
+              onSelectMode={setResponseMode}
               attachmentPicker={(
                 <>
                   <input
@@ -13767,6 +13928,13 @@ Start with the most useful next action. Do not invent personal details, course r
                 setFollowUpExpanded(true);
               }}
             />
+            {showDesktopEmptyState && (
+              <WorkspaceModeSuggestions
+                suggestions={modeCopy.suggestions}
+                appearanceMode={appearanceMode}
+                onSelect={(suggestion) => void sendPrompt(suggestion)}
+              />
+            )}
           </footer>
           <Dialog
             open={voiceModeOpen}
@@ -14337,249 +14505,15 @@ Start with the most useful next action. Do not invent personal details, course r
         </div>
       )}
 
-      {trackerOpen && (
-        <div className="fixed inset-0 z-[70] bg-black/30 backdrop-blur-sm" onClick={() => setTrackerOpen(false)}>
-          <div
-            className="absolute right-0 top-0 flex h-full w-[92vw] max-w-sm flex-col border-l border-white/10 bg-[#0b0b0c] text-white shadow-2xl lg:bg-[#111]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/10 bg-[#111]/90 px-4 backdrop-blur-xl lg:border-white/10 lg:bg-[#111]">
-              <div className="text-[13px] leading-6">
-                <p className="text-[11px] text-white/45">
-                  Saved jobs, education notes, applications
-                </p>
-              </div>
-
-              <Button size="icon" variant="ghost" onClick={() => setTrackerOpen(false)} className="h-10 w-10 rounded-full lg:text-white lg:hover:bg-white/10">
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-
-            <div className="fm-panel-scroll min-h-0 flex-1 overflow-y-auto p-4">
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-white">
-                  <Save className="h-5 w-5 text-blue-500" />
-                  <p className="mt-2 text-[11px] text-white/55">Saved</p>
-                  <p className="text-xl font-semibold">{savedMessages.length}</p>
-                </div>
-
-                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-white">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-                  <p className="mt-2 text-[11px] text-white/55">Verified</p>
-                  <p className="text-xl font-semibold">
-                    {sortedLocalJobs.filter((job) => job.verificationStatus === 'verified').length}
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-white">
-                  <FileText className="h-5 w-5 text-purple-500" />
-                  <p className="mt-2 text-[11px] text-white/55">Education</p>
-                  <p className="text-xl font-semibold">
-                    {savedStats.homework_help + savedStats.assignments + savedStats.youtube_lessons + savedStats.institution_applications}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                {[
-                  ['Saved Jobs', savedStats.career_plan],
-                  ['Homework Help', savedStats.homework_help],
-                  ['Assignments', savedStats.assignments],
-                  ['YouTube Lessons', savedStats.youtube_lessons],
-                  ['Applications', savedStats.institution_applications],
-                ].map(([label, count]) => (
-                  <div
-                    key={String(label)}
-                    className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-white"
-                  >
-                    <p className="text-xs text-white/55">{label}</p>
-                    <p className="mt-1 text-lg font-semibold">{count}</p>
-                  </div>
-                ))}
-              </div>
-
-              {closingSoonJob && (
-                <div className="mt-4 rounded-2xl border border-red-100 bg-red-50 p-4 dark:border-red-500/20 dark:bg-red-500/10">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-300">
-                      <Clock className="h-5 w-5" />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-red-600 dark:text-red-300">Closing soon</p>
-                      <h3 className="truncate font-semibold">{closingSoonJob.title}</h3>
-                      <p className="text-xs text-slate-500 dark:text-white/50 lg:text-white/55">
-                        {getDeadlineInfo(closingSoonJob.deadline).label}
-                      </p>
-                    </div>
-
-                    <Button size="sm" onClick={() => openOfficialApplyPage(closingSoonJob)} className="rounded-xl">
-                      Apply
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-white">
-                <h3 className="text-base font-semibold text-white">Your pipeline</h3>
-
-                <div className="mt-3 divide-y divide-white/10">
-                  {sortedLocalJobs.slice(0, 5).map((job) => {
-                    const deadlineInfo = getDeadlineInfo(job.deadline);
-
-                    return (
-                      <div key={job.id} className="flex items-center gap-3 py-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
-                          {job.verificationStatus === 'verified' ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                          ) : (
-                            <Save className="h-4 w-4 text-blue-500" />
-                          )}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-white">{job.title}</p>
-                          <p className="truncate text-xs text-white/55">{job.company}</p>
-                        </div>
-
-                        <div className="text-right">
-                          <p className="text-xs text-white/55">
-                            {job.deadline || 'Check source'}
-                          </p>
-                          <span
-                            className={`mt-1 inline-flex rounded-full px-2 py-1 text-[11px] font-medium ${
-                              deadlineInfo.urgent
-                                ? 'bg-orange-50 text-orange-600'
-                                : verificationStatusStyles(job.verificationStatus)
-                            }`}
-                          >
-                            {deadlineInfo.urgent ? deadlineInfo.label : verificationStatusLabel(job.verificationStatus)}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-white">
-                <h3 className="text-base font-semibold text-white">Daily tasks</h3>
-
-                <div className="mt-3 divide-y divide-white/10">
-                  {[
-                    ['Search today’s new jobs', Search],
-                    ['Send follow-up email', Mail],
-                    ['Tailor CV for saved jobs', FileText],
-                    ['Review interview questions', Users],
-                    ['Homework Help', FileText],
-                    ['College / University Applications', Users],
-                  ].map(([label, Icon]: any) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => {
-                        setTrackerOpen(false);
-                        sendPrompt(String(label));
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl py-3 text-left text-white hover:bg-white/10 lg:px-2"
-                    >
-                      <Icon className="h-4 w-4 text-blue-500" />
-                      <span className="flex-1 text-sm">{label}</span>
-                      <ChevronRight className="h-4 w-4 text-white/50" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant={savedFilter === 'all' ? 'default' : 'outline'}
-                    onClick={() => setSavedFilter('all')}
-                    className="h-9 rounded-full px-4 text-xs lg:border-white/10 lg:bg-white/[0.06] lg:text-white lg:hover:bg-white/[0.1]"
-                  >
-                    All
-                  </Button>
-
-                  {([
-                    'career_plan',
-                    'cv_advice',
-                    'application_message',
-                    'research',
-                    'homework_help',
-                    'assignments',
-                    'youtube_lessons',
-                    'institution_applications',
-                  ] as SavedCategory[]).map((category) => (
-                    <Button
-                      key={category}
-                      variant={savedFilter === category ? 'default' : 'outline'}
-                      onClick={() => setSavedFilter(category)}
-                      className="h-9 rounded-full px-4 text-xs lg:border-white/10 lg:bg-white/[0.06] lg:text-white lg:hover:bg-white/[0.1]"
-                    >
-                      {savedCategoryLabels[category]} ({savedStats[category]})
-                    </Button>
-                  ))}
-                </div>
-
-                <div className="mt-3 space-y-3">
-                  {visibleSavedMessages.length === 0 ? (
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-white/60">
-                      No saved items yet.
-                    </div>
-                  ) : (
-                    visibleSavedMessages.map((item) => (
-                      <div
-                        key={item.id}
-                        className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-left text-white shadow-sm"
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10">
-                            <FileText className="h-4 w-4 text-white/70" />
-                          </div>
-
-                          <button type="button" onClick={() => setSavedReaderMessage(item)} className="min-w-0 flex-1 text-left">
-                            <div className="line-clamp-1 text-sm font-semibold text-white">
-                              {item.savedCategory ? savedCategoryLabels[item.savedCategory] : 'Saved item'}
-                            </div>
-
-                            <div className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/60">
-                              {normalizeUssdCodes(item.content)}
-                            </div>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => removeFromSaved(item.id)}
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-red-500 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
-                            aria-label="Delete saved item"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-
-                          <MoreVertical className="hidden h-4 w-4 shrink-0 text-slate-400" />
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="shrink-0 border-t border-white/10 bg-[#111111] p-4">
-              <Button
-                variant="ghost"
-                onClick={clearSavedItems}
-                className="w-full rounded-2xl text-red-500 hover:text-red-600 lg:hover:bg-red-500/10"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Clear tracker
-              </Button>
-            </div>
-          </div>
+      {(trackerOpen || assignedTasksOpen) && (
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#0d0d0d]">
+          <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#0d0d0d] text-sm text-white/60">Loading classroom workspace…</div>}>
+            {trackerOpen
+              ? <TeacherTrackerPage onClose={closeWorkspacePanel} initialAction={trackerInitialAction} />
+              : <AssignedTasksPage onClose={closeWorkspacePanel} />}
+          </Suspense>
         </div>
       )}
-
 
       {savedReaderMessage && <SavedReaderModal message={savedReaderMessage} />}
 
@@ -15010,13 +14944,13 @@ Start with the most useful next action. Do not invent personal details, course r
 
       {(jobsOpen || (isDesktopViewport && desktopSidebarOpen)) && (
         <div
-          className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[4px] lg:relative lg:inset-auto lg:z-auto lg:order-first lg:flex lg:h-full lg:w-[242px] lg:shrink-0 lg:bg-transparent lg:backdrop-blur-0"
+          className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[4px] lg:relative lg:inset-auto lg:z-auto lg:order-first lg:flex lg:h-full lg:w-[224px] lg:shrink-0 lg:bg-transparent lg:backdrop-blur-0"
           onClick={() => {
             if (!isDesktopViewport) setJobsOpen(false);
           }}
         >
           <div
-            className="fm-premium-drawer absolute left-0 top-0 flex h-full w-[88vw] max-w-[390px] flex-col overflow-hidden border-r border-white/10 bg-[#171717] text-white shadow-2xl lg:relative lg:left-auto lg:top-auto lg:h-full lg:w-full lg:max-w-[242px] lg:shrink-0 lg:bg-[#0f0f0f] lg:shadow-none"
+            className="fm-premium-drawer absolute left-0 top-0 flex h-full w-[88vw] max-w-[390px] flex-col overflow-hidden border-r border-white/10 bg-[#171717] text-white shadow-2xl lg:relative lg:left-auto lg:top-auto lg:h-full lg:w-full lg:max-w-[224px] lg:shrink-0 lg:bg-[#0f0f0f] lg:shadow-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-white/[0.06] bg-[#171717] px-4 lg:bg-[#0b0b0b]">
@@ -15070,12 +15004,12 @@ Start with the most useful next action. Do not invent personal details, course r
                   openJobTracker();
                 }}
                 className={`mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
-                  hasProAccess ? 'text-white/75 hover:bg-white/10 hover:text-white' : 'text-white/50 hover:bg-white/10 hover:text-white/80'
+                  hasTeacherAccess ? 'text-white/75 hover:bg-white/10 hover:text-white' : 'text-white/50 hover:bg-white/10 hover:text-white/80'
                 }`}
               >
                 <Clock className="h-4 w-4" />
                 <span className="min-w-0 flex-1">Tracker</span>
-                {!hasProAccess && <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />}
+                {!hasTeacherAccess && <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />}
               </button>
 
               <button
@@ -15165,7 +15099,7 @@ Start with the most useful next action. Do not invent personal details, course r
                 type="button"
                 onClick={() => {
                   setJobsOpen(false);
-                  navigate('/ai/pdf-chat');
+                  navigate(pdfChatPath);
                 }}
                 className="mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-white/75 transition hover:bg-white/10 hover:text-white"
               >

@@ -263,9 +263,13 @@ export function selectRelevantYouTubeLessonVideos<T extends {
   title?: string;
   description?: string | null;
   channelTitle?: string | null;
-}>(videos: T[], query: string, limit?: number): T[];
+}>(videos: T[], query: string, limit?: number, response?: string): T[];
 
 export function isWorkspaceVideoRelevantToResponse(query: string, response: string): boolean;
+export function shouldShowWorkspaceVideosForResponse(
+  plan: { showVideos: boolean; videoQuery: string },
+  response: string,
+): boolean;
 
 export type WorkspaceFollowUp = {
   question: string;

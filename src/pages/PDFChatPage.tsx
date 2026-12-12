@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { BookmarkPlus, ExternalLink, FileText, GraduationCap, ListChecks, Loader2, Maximize2, MonitorUp, PanelLeftClose, PanelLeftOpen, Plus, StickyNote, Trash2, Upload } from 'lucide-react';
+import { BookmarkPlus, Copy, ExternalLink, FileText, GraduationCap, Link2, ListChecks, Loader2, Maximize2, Mic, MicOff, MonitorUp, PanelLeftClose, PanelLeftOpen, Plus, Send, StickyNote, Trash2, Upload, Users, X } from 'lucide-react';
+import { Participant, Room, RoomEvent, Track } from 'livekit-client';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { requestWorkspaceFeatureAI, type WorkspaceFeatureMessage } from '@/lib/workspaceFeatureAI';
 import {
@@ -26,6 +27,13 @@ import WorkspaceSmartboard from '@/components/WorkspaceSmartboard';
 import StudyGoalDialog, { type StudyGoalDetails } from '@/components/pdf-chat/StudyGoalDialog';
 import StudyPlanCard from '@/components/pdf-chat/StudyPlanCard';
 import { api } from '@/lib/api';
+import {
+  studyRoomRequest,
+  type StudyRoomDetails,
+  type StudyRoomMember,
+  type StudyRoomMessage,
+  type StudyRoomToken,
+} from '@/lib/studyRoomApi';
 import { extractWorkspaceDocumentText } from '@/lib/workspaceDocumentExtraction.js';
 import {
   normalizeWorkspaceAnswerForDisplay,
@@ -147,6 +155,18 @@ export default function PDFChatPage() {
   const [notesDialogOpen, setNotesDialogOpen] = useState(false);
   const [smartboardOpen, setSmartboardOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [studyRoomOpen, setStudyRoomOpen] = useState(false);
+  const [studyRoom, setStudyRoom] = useState<StudyRoomDetails | null>(null);
+  const [studyRoomBusy, setStudyRoomBusy] = useState(false);
+  const [studyRoomError, setStudyRoomError] = useState('');
+  const [studyRoomTitle, setStudyRoomTitle] = useState('');
+  const [studyRoomDraft, setStudyRoomDraft] = useState('');
+  const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
+  const [microphoneBusy, setMicrophoneBusy] = useState(false);
+  const [liveParticipants, setLiveParticipants] = useState<StudyRoomMember[]>([]);
+  const [roomChatMessages, setRoomChatMessages] = useState<StudyRoomMessage[]>([]);
+  const studyRoomRef = useRef<Room | null>(null);
+  const studyRoomAudioRef = useRef<HTMLDivElement | null>(null);
   const messageEndRef = useRef<HTMLDivElement | null>(null);
   const viewerRef = useRef<HTMLElement | null>(null);
   const sessionTitle = document?.name.replace(/\.(pdf|docx|xlsx|txt)$/i, '') || 'New chat';
@@ -261,6 +281,231 @@ export default function PDFChatPage() {
   const startNewChat = () => {
     if (busy) return;
     clearDocument();
+  };
+
+  const updateLiveParticipants = (room: Room) => {
+    const participants: Participant[] = [room.localParticipant, ...room.remoteParticipants.values()];
+    setLiveParticipants((previous) => {
+      const liveIds = new Set(participants.map((participant) => participant.identity));
+      const existing = new Map(previous.map((member) => [member.user_id, member]));
+      return participants.map((participant) => ({
+        user_id: participant.identity,
+        display_name: participant.name?.trim() || existing.get(participant.identity)?.display_name || 'FaceMeX learner',
+        role: existing.get(participant.identity)?.role || 'learner',
+        joined_at: existing.get(participant.identity)?.joined_at || new Date().toISOString(),
+        left_at: null,
+      })).filter((member) => liveIds.has(member.user_id));
+    });
+  };
+
+  const connectStudyRoom = async (roomId: string) => {
+    if (studyRoomRef.current) return;
+    const { url, token, room, name } = await studyRoomRequest<StudyRoomToken>('token', { roomId });
+    const liveRoom = new Room({ adaptiveStream: true, dynacast: true });
+    liveRoom.on(RoomEvent.TrackSubscribed, (track) => {
+      if (track.kind !== Track.Kind.Audio) return;
+      const element = track.attach();
+      element.autoplay = true;
+      studyRoomAudioRef.current?.appendChild(element);
+    });
+    liveRoom.on(RoomEvent.TrackUnsubscribed, (track) => {
+      if (track.kind === Track.Kind.Audio) track.detach();
+    });
+    liveRoom.on(RoomEvent.TrackMuted, () => updateLiveParticipants(liveRoom));
+    liveRoom.on(RoomEvent.TrackUnmuted, () => updateLiveParticipants(liveRoom));
+    liveRoom.on(RoomEvent.ParticipantConnected, () => updateLiveParticipants(liveRoom));
+    liveRoom.on(RoomEvent.ParticipantDisconnected, () => updateLiveParticipants(liveRoom));
+    liveRoom.on(RoomEvent.ActiveSpeakersChanged, () => updateLiveParticipants(liveRoom));
+    liveRoom.on(RoomEvent.DataReceived, (payload, participant, _kind, topic) => {
+      if (topic !== 'facemex-study-room') return;
+      try {
+        const message = JSON.parse(new TextDecoder().decode(payload)) as StudyRoomMessage;
+        if (!message?.content) return;
+        setRoomChatMessages((current) => [...current, {
+          ...message,
+          sender_id: message.sender_id || participant?.identity || '',
+          sender_name: message.sender_name || participant?.name || 'Learner',
+        }].slice(-200));
+      } catch {
+        // Ignore malformed live-room data.
+      }
+    });
+    liveRoom.on(RoomEvent.Disconnected, () => {
+      studyRoomRef.current = null;
+      setMicrophoneEnabled(false);
+    });
+    await liveRoom.connect(url, token);
+    liveRoom.localParticipant.setName(name);
+    studyRoomRef.current = liveRoom;
+    updateLiveParticipants(liveRoom);
+  };
+
+  const createStudyRoom = async () => {
+    const title = studyRoomTitle.trim();
+    if (!title || studyRoomBusy) return;
+    setStudyRoomBusy(true);
+    setStudyRoomError('');
+    try {
+      const details = await studyRoomRequest<StudyRoomDetails>('create', {
+        title,
+        documentName: document?.name || null,
+      });
+      setStudyRoom(details);
+      setRoomChatMessages(details.messages);
+      setLiveParticipants(details.members);
+      setStudyRoomOpen(true);
+      setStudyRoomTitle('');
+      await connectStudyRoom(details.room.id);
+      const url = new URL('/ai/pdf-chat', window.location.origin);
+      url.searchParams.set('room', details.room.id);
+      window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+    } catch (error) {
+      setStudyRoomError(error instanceof Error ? error.message : 'The Study Room could not be created.');
+    } finally {
+      setStudyRoomBusy(false);
+    }
+  };
+
+  const joinStudyRoom = async (roomId: string) => {
+    setStudyRoomBusy(true);
+    setStudyRoomError('');
+    try {
+      const details = await studyRoomRequest<StudyRoomDetails>('join', { roomId });
+      setStudyRoom(details);
+      setRoomChatMessages(details.messages);
+      setLiveParticipants(details.members);
+      setStudyRoomOpen(true);
+      await connectStudyRoom(roomId);
+    } catch (error) {
+      setStudyRoomError(error instanceof Error ? error.message : 'The Study Room could not be joined.');
+    } finally {
+      setStudyRoomBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    const roomId = new URLSearchParams(location.search).get('room');
+    if (roomId) void joinStudyRoom(roomId);
+    return () => undefined;
+  }, []);
+
+  useEffect(() => () => {
+    if (studyRoomRef.current) void studyRoomRef.current.disconnect();
+  }, []);
+
+  const toggleMicrophone = async () => {
+    const room = studyRoomRef.current;
+    if (!room) {
+      setStudyRoomError('Join the Study Room before enabling your microphone.');
+      return;
+    }
+    setMicrophoneBusy(true);
+    setStudyRoomError('');
+    try {
+      const enabled = !room.localParticipant.isMicrophoneEnabled;
+      await room.localParticipant.setMicrophoneEnabled(enabled, {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      });
+      setMicrophoneEnabled(enabled);
+      updateLiveParticipants(room);
+    } catch (error) {
+      setStudyRoomError(error instanceof Error ? error.message : 'Your microphone could not be enabled.');
+    } finally {
+      setMicrophoneBusy(false);
+    }
+  };
+
+  const sendRoomChat = async () => {
+    const content = studyRoomDraft.trim();
+    const room = studyRoomRef.current;
+    if (!content || !studyRoom || !room) return;
+    try {
+      const result = await studyRoomRequest<{ message: StudyRoomMessage }>('send_message', {
+        roomId: studyRoom.room.id,
+        content,
+      });
+      const message = result.message;
+      await room.localParticipant.publishData(
+        new TextEncoder().encode(JSON.stringify(message)),
+        { reliable: true, topic: 'facemex-study-room' },
+      );
+      setRoomChatMessages((current) => [...current, message].slice(-200));
+      setStudyRoomDraft('');
+    } catch (error) {
+      setStudyRoomError(error instanceof Error ? error.message : 'The message could not be sent.');
+    }
+  };
+
+  const shareStudyNote = async (note: SavedStudyNote) => {
+    if (!studyRoom) {
+      setStudyRoomOpen(true);
+      setStudyRoomError('Create or join a Study Room before sharing a note.');
+      return;
+    }
+    setStudyRoomBusy(true);
+    setStudyRoomError('');
+    try {
+      const result = await studyRoomRequest<{ message: StudyRoomMessage }>('share_note', {
+        roomId: studyRoom.room.id,
+        title: note.title,
+        content: note.content,
+      });
+      setRoomChatMessages((current) => [...current, result.message].slice(-200));
+      const room = studyRoomRef.current;
+      if (room) {
+        await room.localParticipant.publishData(
+          new TextEncoder().encode(JSON.stringify(result.message)),
+          { reliable: true, topic: 'facemex-study-room' },
+        );
+      }
+      setNotice('Study note shared in the Study Room.');
+    } catch (error) {
+      setStudyRoomError(error instanceof Error ? error.message : 'The note could not be shared.');
+    } finally {
+      setStudyRoomBusy(false);
+    }
+  };
+
+  const copyStudyRoomLink = async () => {
+    if (!studyRoom) return;
+    const url = new URL('/ai/pdf-chat', window.location.origin);
+    url.searchParams.set('room', studyRoom.room.id);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url.toString());
+      } else {
+        const input = window.document.createElement('textarea');
+        input.value = url.toString();
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        window.document.body.appendChild(input);
+        input.select();
+        window.document.execCommand('copy');
+        input.remove();
+      }
+    } catch {
+      setStudyRoomError('Could not copy the link. Copy this page address from the browser.');
+    }
+  };
+
+  const leaveStudyRoom = async () => {
+    if (studyRoom) {
+      try {
+        await studyRoomRequest('leave', { roomId: studyRoom.room.id });
+      } catch {
+        // Room state is cleared locally even if the leave request is interrupted.
+      }
+    }
+    if (studyRoomRef.current) await studyRoomRef.current.disconnect();
+    studyRoomRef.current = null;
+    setMicrophoneEnabled(false);
+    setStudyRoomOpen(false);
+    setStudyRoom(null);
+    setLiveParticipants([]);
+    setRoomChatMessages([]);
   };
 
   const openDocument = () => {
@@ -655,6 +900,12 @@ export default function PDFChatPage() {
               icon: <StickyNote className="h-4 w-4" aria-hidden="true" />,
               onSelect: () => setNotesDialogOpen(true),
             },
+            {
+              id: 'study-room',
+              label: 'Study Room',
+              icon: <Users className="h-4 w-4" aria-hidden="true" />,
+              onSelect: () => setStudyRoomOpen(true),
+            },
             ...(isTeacherMode ? [{
               id: 'smartboard',
               label: 'Smartboard',
@@ -722,6 +973,10 @@ export default function PDFChatPage() {
             <button type="button" onClick={startNewChat} disabled={busy} className="flex h-10 w-full items-center gap-3 rounded-lg border border-white/[0.12] px-3 text-sm font-medium text-white/85 transition hover:bg-white/[0.06] disabled:opacity-50">
               <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
               New chat
+            </button>
+            <button type="button" onClick={() => setStudyRoomOpen(true)} className="mt-2 flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/70 transition hover:bg-white/[0.06] hover:text-white">
+              <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Study Room
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
@@ -794,6 +1049,10 @@ export default function PDFChatPage() {
                   : <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />}
               </button>
               <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white">{document ? sessionTitle : isTeacherMode ? 'Teacher Studio' : 'Study Coach'}</p>
+              <button type="button" onClick={() => setStudyRoomOpen(true)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs text-white/55 transition hover:bg-white/[0.07] hover:text-white" aria-label="Open Study Room">
+                <Users className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Study Room</span>
+              </button>
               {!isTeacherMode && (
                 <button type="button" onClick={() => setGoalDialogOpen(true)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/55 transition hover:bg-white/[0.07] hover:text-white" aria-label="Plan a study goal" title="Plan a study goal">
                   <ListChecks className="h-4 w-4" aria-hidden="true" />
@@ -855,6 +1114,114 @@ export default function PDFChatPage() {
         onCreate={createStudyPlan}
         busy={busy}
       />
+      <Dialog open={studyRoomOpen} onOpenChange={setStudyRoomOpen}>
+        <DialogContent className="!fixed !inset-0 !left-0 !top-0 !z-[82] !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !rounded-none !border-0 !bg-[#0d0d0d] !p-0 !text-white !shadow-2xl sm:!left-1/2 sm:!top-1/2 sm:!h-[min(720px,calc(100dvh-2rem))] sm:!w-[min(760px,calc(100vw-2rem))] sm:!-translate-x-1/2 sm:!-translate-y-1/2 sm:!rounded-[24px] sm:!border sm:!border-white/10">
+          <DialogHeader className="shrink-0 border-b border-white/10 px-5 py-5 pr-14 text-left">
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-white/70" aria-hidden="true" />
+              Study Room
+            </DialogTitle>
+            <DialogDescription className="text-white/55">
+              Discuss one topic, speak with your learners, and share saved notes.
+            </DialogDescription>
+          </DialogHeader>
+
+          {!studyRoom ? (
+            <div className="flex min-h-0 flex-1 items-center justify-center p-5">
+              <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#171717] p-5">
+                <label className="block text-sm font-medium text-white/80" htmlFor="study-room-topic">Room topic</label>
+                <input
+                  id="study-room-topic"
+                  value={studyRoomTitle}
+                  onChange={(event) => setStudyRoomTitle(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') void createStudyRoom();
+                  }}
+                  placeholder={document ? `Discuss ${document.name}` : 'e.g. Photosynthesis revision'}
+                  className="mt-2 h-12 w-full rounded-xl border border-white/10 bg-[#101010] px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-white/25"
+                />
+                {studyRoomError && <p role="alert" className="mt-3 text-sm text-red-200">{studyRoomError}</p>}
+                <button type="button" onClick={() => void createStudyRoom()} disabled={!studyRoomTitle.trim() || studyRoomBusy} className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-[#202020] disabled:cursor-not-allowed disabled:opacity-50">
+                  {studyRoomBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                  Create Study Room
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[240px_minmax(0,1fr)]">
+              <aside className="border-b border-white/10 p-4 sm:border-b-0 sm:border-r">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">{studyRoom.room.title}</p>
+                    <p className="mt-1 text-xs text-white/45">{liveParticipants.length || studyRoom.members.length} in room</p>
+                  </div>
+                  <button type="button" onClick={() => void copyStudyRoomLink()} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-white/65 hover:bg-white/[0.07] hover:text-white" aria-label="Copy Study Room link" title="Copy link">
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <button type="button" onClick={() => void toggleMicrophone()} disabled={microphoneBusy} className={`mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border text-sm font-medium transition ${microphoneEnabled ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-100' : 'border-white/10 bg-white/[0.05] text-white/80 hover:bg-white/[0.08]'}`}>
+                  {microphoneBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : microphoneEnabled ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+                  {microphoneEnabled ? 'Microphone on' : 'Turn mic on'}
+                </button>
+                <div className="mt-4">
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-white/40">Learners</p>
+                  <div className="space-y-2">
+                    {(liveParticipants.length ? liveParticipants : studyRoom.members).map((member) => (
+                      <div key={member.user_id} className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 py-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-[11px] font-semibold text-white/75">
+                          {member.display_name.slice(0, 1).toUpperCase()}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-xs text-white/75">{member.display_name}</span>
+                        {member.role === 'host' && <span className="text-[9px] uppercase tracking-wide text-white/35">Host</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <button type="button" onClick={() => void leaveStudyRoom()} className="mt-4 flex h-10 w-full items-center justify-center rounded-xl border border-white/10 text-sm text-white/60 hover:bg-white/[0.06] hover:text-white">
+                  Leave room
+                </button>
+              </aside>
+
+              <div className="flex min-h-0 min-w-0 flex-col">
+                {studyRoomError && <p role="alert" className="mx-4 mt-3 rounded-lg border border-red-400/20 bg-red-400/[0.07] px-3 py-2 text-xs text-red-200">{studyRoomError}</p>}
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+                  {roomChatMessages.length === 0 ? (
+                    <p className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-4 text-center text-sm text-white/45">
+                      Start the discussion or share a saved note.
+                    </p>
+                  ) : roomChatMessages.map((message) => (
+                    <article key={message.id} className={`rounded-2xl border px-3 py-2.5 ${message.kind === 'note' ? 'border-sky-400/20 bg-sky-400/[0.07]' : 'border-white/[0.07] bg-[#171717]'}`}>
+                      <p className="text-[10px] font-medium text-white/40">{message.sender_name}{message.kind === 'note' ? ` · ${message.note_title || 'Shared note'}` : ''}</p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-white/80">{message.content}</p>
+                    </article>
+                  ))}
+                </div>
+                <form
+                  className="shrink-0 border-t border-white/10 p-3"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void sendRoomChat();
+                  }}
+                >
+                  <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#171717] p-1.5">
+                    <input
+                      value={studyRoomDraft}
+                      onChange={(event) => setStudyRoomDraft(event.target.value)}
+                      placeholder="Discuss the topic…"
+                      aria-label="Study Room message"
+                      className="h-9 min-w-0 flex-1 bg-transparent px-2 text-sm text-white outline-none placeholder:text-white/35"
+                    />
+                    <button type="submit" disabled={!studyRoomDraft.trim()} className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#202020] disabled:opacity-40" aria-label="Send Study Room message">
+                      <Send className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+          <div ref={studyRoomAudioRef} className="hidden" />
+        </DialogContent>
+      </Dialog>
       <Dialog open={notesDialogOpen} onOpenChange={setNotesDialogOpen}>
         <DialogContent className="!fixed !inset-0 !left-0 !top-0 !z-[80] !flex !h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !flex-col !gap-0 !rounded-none !border-0 !bg-[#0d0d0d] !p-0 !text-white !shadow-2xl sm:!left-auto sm:!right-0 sm:!w-[min(100vw,840px)] sm:!border-l [&>button:last-child]:!right-5 [&>button:last-child]:!top-5">
           <DialogHeader className="shrink-0 border-b border-white/10 px-5 py-5 pr-14 text-left">
@@ -878,6 +1245,10 @@ export default function PDFChatPage() {
                       <h3 className="text-sm font-semibold text-white/90">{note.title}</h3>
                       <p className="mt-1 text-[10px] text-white/40">{new Date(note.savedAt).toLocaleString()}</p>
                     </div>
+                    <button type="button" onClick={() => void shareStudyNote(note)} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/10 px-3 text-xs text-white/65 transition hover:bg-white/[0.07] hover:text-white" aria-label={`Share ${note.title} in Study Room`}>
+                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                      Share
+                    </button>
                     <button type="button" onClick={() => removeStudyNote(note.id)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/40 transition hover:bg-red-400/10 hover:text-red-200" aria-label={`Delete note ${note.title}`}>
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
