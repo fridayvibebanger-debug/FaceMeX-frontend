@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getBearerToken, readStudyRoomConfig } from './pdf-study-room.js';
+import { getBearerToken, readStudyRoomConfig } from '../pdf-study-room.js';
 
 test('reads only bearer study-room sessions', () => {
   assert.equal(getBearerToken({ authorization: 'Bearer signed-token' }), 'signed-token');

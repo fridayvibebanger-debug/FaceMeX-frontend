@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answerSimilarity, createHandler, makeLearnerSummary, readTeacherTrackerConfig } from './teacher-tracker.js';
+import { answerSimilarity, createHandler, makeLearnerSummary, readTeacherTrackerConfig } from '../teacher-tracker.js';
 
 const userId = 'c3a78a1c-c9e7-4c86-a4ee-33e4f605f155';
 const now = Date.parse('2026-12-11T12:00:00.000Z');
