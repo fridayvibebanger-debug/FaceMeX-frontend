@@ -35,6 +35,16 @@ export default defineConfig(({ mode }) => {
             });
           },
         },
+        "/api/teacher-tracker": {
+          target: "https://www.facemexsocial.com",
+          changeOrigin: true,
+          secure: true,
+        },
+        "/api/study-room": {
+          target: "https://www.facemexsocial.com",
+          changeOrigin: true,
+          secure: true,
+        },
       },
     },
   };

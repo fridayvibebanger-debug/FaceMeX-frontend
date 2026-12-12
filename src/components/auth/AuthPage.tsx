@@ -3,7 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Loader2, MailCheck } from 'lucide-react';
 
-import { getSupabaseClient } from '@/lib/supabaseClient';
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { useAuthStore } from '@/store/authStore';
 import { getAuthenticatedReturnTo } from '@/lib/authReturnTo';
 
@@ -401,6 +401,21 @@ export default function AuthPage() {
                 )}
               </button>
             </form>
+
+            {import.meta.env.DEV && !isSupabaseConfigured && (
+              <div className="relative z-10 mt-5 rounded-xl border border-white/[0.12] bg-white/[0.04] p-3 text-center">
+                <p className="text-xs leading-relaxed text-white/55">
+                  Authentication is not configured. You can preview the workspace locally; sign-in and backend actions may be unavailable.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/ai/job-assistant?preview=1')}
+                  className="mt-2 min-h-10 rounded-full border border-white/20 px-4 text-sm font-medium text-white/85 transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"
+                >
+                  Preview workspace
+                </button>
+              </div>
+            )}
 
             <div className="relative z-10 mt-6 border-t border-white/[0.1] pt-5 text-center text-[13px] text-white/60">
               {isLogin ? (

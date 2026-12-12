@@ -1366,7 +1366,10 @@ export function createWorkspaceMediaPlan(prompt, context = '', learningProfile) 
     : subject
       ? cleanImageSearchQuery(`${subject} ${/\b(cv|resume)\b/i.test(request) ? 'CV resume template' : ''}`)
       : '';
-  const videoQuery = subject
+  const learningVideoTopic = learningProfile?.subject && learningProfile.subject !== 'Other'
+    ? String(learningProfile.topic || '').trim()
+    : '';
+  const videoQuery = (learningVideoTopic || subject)
     .replace(/\s+\b(?:and\s+)?(?:show|find|get|give)\s+me\b.*$/i, '')
     .replace(/^(?:(?:one|two|three|a few|some|\d+)\s+)?(?:useful\s+|relevant\s+)?(?:videos?|lessons?|youtube)\s+(?:about|on|for)\s+/i, '')
     .replace(/\s+(?:useful\s+|relevant\s+)?(?:videos?|lessons?|youtube)\s*$/i, '')
@@ -1376,7 +1379,7 @@ export function createWorkspaceMediaPlan(prompt, context = '', learningProfile) 
   const asksForScienceExplanation = category === 'education-science-technology' &&
     /\b(?:how|why|what)\b/i.test(request);
   const showVideos = Boolean(
-    (asksForVideos || asksForLearningVideo || asksForConceptExplanation || asksForScienceExplanation) &&
+    (learningVideoTopic || asksForVideos || asksForLearningVideo || asksForConceptExplanation || asksForScienceExplanation) &&
     videoQuery,
   );
 
@@ -1410,10 +1413,11 @@ const YOUTUBE_QUERY_STOP_WORDS = new Set([
   'when', 'where', 'which', 'who', 'why', 'with', 'work', 'you', 'your',
   'explain', 'guide', 'step', 'steps', 'should', 'could', 'would', 'prepare',
   'improve', 'skills', 'skill', 'development', 'career', 'plan', 'job',
-  'student', 'old', 'year', 'human', 'diagram',
+  'student', 'students', 'learner', 'learners', 'grade', 'grades', 'class', 'classroom',
+  'beginner', 'beginners', 'children', 'kids', 'old', 'year', 'human', 'diagram',
 ]);
 
-export function selectRelevantYouTubeLessonVideos(videos, query, limit = 2) {
+export function selectRelevantYouTubeLessonVideos(videos, query, limit = 2, response = '') {
   if (!Array.isArray(videos) || !Number.isInteger(limit) || limit < 1) return [];
 
   const terms = [...new Set(
@@ -1421,6 +1425,11 @@ export function selectRelevantYouTubeLessonVideos(videos, query, limit = 2) {
       .filter((term) => term.length > 2 && !/^\d+$/.test(term) && !YOUTUBE_QUERY_STOP_WORDS.has(term)),
   )];
   if (!terms.length) return [];
+  const responseTerms = new Set(String(response).toLowerCase().match(/[a-z0-9]+/g) || []);
+  const responseTopicTerms = response
+    ? terms.filter((term) => responseTerms.has(term))
+    : [];
+  if (response && !responseTopicTerms.length) return [];
 
   const selected = [];
   const seenIds = new Set();
@@ -1438,7 +1447,8 @@ export function selectRelevantYouTubeLessonVideos(videos, query, limit = 2) {
     const searchableTerms = new Set(searchableText.match(/[a-z0-9]+/g) || []);
     const matchedTerms = terms.filter((term) => searchableTerms.has(term)).length;
     const minimumMatches = terms.length > 1 ? 2 : 1;
-    if (matchedTerms < minimumMatches) continue;
+    if (matchedTerms < minimumMatches ||
+      responseTopicTerms.some((term) => !searchableTerms.has(term))) continue;
 
     seenIds.add(id);
     selected.push(video);
@@ -1458,6 +1468,13 @@ export function isWorkspaceVideoRelevantToResponse(query, response) {
   const responseTerms = new Set(response.toLowerCase().match(/[a-z0-9]+/g) || []);
   const matchedTerms = terms.filter((term) => responseTerms.has(term)).length;
   return matchedTerms >= Math.max(1, Math.ceil(terms.length / 2));
+}
+
+export function shouldShowWorkspaceVideosForResponse(plan, response) {
+  return Boolean(
+    plan?.showVideos &&
+    isWorkspaceVideoRelevantToResponse(plan.videoQuery, response),
+  );
 }
 
 export function parseWorkspaceFollowUp(input) {
