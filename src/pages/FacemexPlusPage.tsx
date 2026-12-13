@@ -6,7 +6,7 @@ import { useUserStore } from '@/store/userStore';
 
 type PlanKey = 'plus' | 'pro';
 type UserPlan = 'free' | 'plus' | 'pro';
-type TeacherPlanKey = 'teacher_15_learners' | 'teacher_20_30_learners';
+type TeacherPlanKey = 'teacher_30_learners' | 'teacher_50_learners';
 
 type FeatureRow = {
   key: string;
@@ -32,47 +32,32 @@ const FACEMEX_PLANS: Record<PlanKey, { name: string; amountZar: number; descript
 };
 
 const TEACHER_PLANS: Record<TeacherPlanKey, { name: string; amountZar: number; description: string }> = {
-  teacher_15_learners: {
-    name: 'Teacher · up to 15 learners',
-    amountZar: 500,
-    description: 'Teacher workspace access for a class of up to 15 learners.',
+  teacher_30_learners: {
+    name: 'Teachers Plan · 30 learners',
+    amountZar: 899,
+    description: 'One teacher account with admin access for 30 learners.',
   },
-  teacher_20_30_learners: {
-    name: 'Teacher · 20–30 learners',
-    amountZar: 750,
-    description: 'Teacher workspace access for a class of 20 to 30 learners.',
+  teacher_50_learners: {
+    name: 'Teachers Plan · 50 learners',
+    amountZar: 1899,
+    description: 'One teacher account with admin access for 50 learners.',
   },
 };
 
 const PLUS_FEATURES: FeatureRow[] = [
-  { key: 'moreAiMessages', label: 'More AI messages', free: false, plus: true, pro: true },
-  { key: 'homework', label: 'AI homework & explanations', free: false, plus: true, pro: true },
-  { key: 'jobSearch', label: 'AI job search', free: false, plus: true, pro: true },
-  { key: 'jobVerification', label: 'Job verification', free: false, plus: true, pro: true },
-  { key: 'cvCoverLetter', label: 'CV & cover letter assistance', free: false, plus: true, pro: true },
-  { key: 'imageAnalysis', label: 'Image/document analysis', free: false, plus: true, pro: true },
+  { key: 'limitedAiUsage', label: 'Limited AI Usage', free: false, plus: true, pro: true },
+  { key: 'jobSearch', label: 'AI Job Search', free: false, plus: true, pro: true },
+  { key: 'cvDocuments', label: 'CV & Documents (Limited AI Usage)', free: false, plus: true, pro: true },
+  { key: 'imagesDocumentsAnalysis', label: 'Images & Documents Analysis (Limited Usage)', free: false, plus: true, pro: true },
   { key: 'watch', label: 'FaceMeX Watch', free: false, plus: true, pro: true },
-  { key: 'careerAssistant', label: 'Career assistance', free: false, plus: true, pro: true },
-  { key: 'workspaceUsage', label: 'More AI workspace usage', free: false, plus: true, pro: true },
-  { key: 'priorityAccess', label: 'Priority AI access', free: false, plus: true, pro: true },
 ];
 
 const PRO_FEATURES: FeatureRow[] = [
-  { key: 'everythingPlus', label: 'Everything in Plus', free: false, plus: true, pro: true },
-  { key: 'advancedWorkspace', label: 'Advanced AI workspace', free: false, plus: false, pro: true },
-  { key: 'personalizedJobAssistant', label: 'Personalized job assistant', free: false, plus: false, pro: true },
-  { key: 'automatedSearch', label: 'Automated job opportunity search', free: false, plus: false, pro: true },
-  { key: 'opportunityAlerts', label: 'Personalized opportunity alerts', free: false, plus: false, pro: true },
-  { key: 'cvBuilder', label: 'Advanced CV builder', free: false, plus: false, pro: true },
-  { key: 'coverLetterBuilder', label: 'Advanced cover-letter builder', free: false, plus: false, pro: true },
-  { key: 'interviewPrep', label: 'Interview preparation', free: false, plus: false, pro: true },
-  { key: 'appSupport', label: 'Job application assistance', free: false, plus: false, pro: true },
-  { key: 'practicalLab', label: 'Practical Lab', free: false, plus: false, pro: true },
-  { key: 'jobTracker', label: 'Job Tracker', free: false, plus: false, pro: true },
+  { key: 'advancedWorkspace', label: 'Advanced AI Workspace', free: false, plus: false, pro: true },
+  { key: 'personalizedJobOpportunities', label: 'Personalised Job Opportunities', free: false, plus: false, pro: true },
   { key: 'schedule', label: 'Schedule', free: false, plus: false, pro: true },
-  { key: 'screenShare', label: 'Screen Share', free: false, plus: false, pro: true },
-  { key: 'careerGrowth', label: 'Advanced career assistance', free: false, plus: false, pro: true },
-  { key: 'priorityProcessing', label: 'Priority processing', free: false, plus: false, pro: true },
+  { key: 'automatedSearch', label: 'Automated Job Opportunity Search', free: false, plus: false, pro: true },
+  { key: 'everythingPlusUnlimited', label: 'Everything in Plus Unlimited', free: false, plus: false, pro: true },
 ];
 
 function normalizePlan(value?: string | null): UserPlan {
@@ -118,7 +103,7 @@ export function hasFeatureAccess(feature: string, userPlan?: string | null): boo
 export default function FacemexPlusPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { tier, loadMe } = useUserStore();
+  const { tier, loadMe, activateTeacherPlan } = useUserStore();
   const userPlan = normalizePlan(tier);
   const [processingPlan, setProcessingPlan] = useState<PlanKey | null>(null);
   const [processingTeacherPlan, setProcessingTeacherPlan] = useState<TeacherPlanKey | null>(null);
@@ -135,6 +120,28 @@ export default function FacemexPlusPage() {
     }
 
     if (params.get('checkout') !== 'success') return;
+
+    if (isTeacherAudience) {
+      const paidPlan = params.get('plan');
+      if (paidPlan === 'teacher_30_learners' || paidPlan === 'teacher_50_learners') {
+        let cancelled = false;
+        setRefreshingEntitlement(true);
+        void activateTeacherPlan(paidPlan)
+          .then(() => {
+            if (!cancelled) navigate('/ai/job-assistant?workspace=tracker');
+          })
+          .catch((error) => {
+            console.error(error);
+            if (!cancelled) setSubscriptionNotice('Payment was received, but plan access could not be refreshed. Please use Restore subscription.');
+          })
+          .finally(() => {
+            if (!cancelled) setRefreshingEntitlement(false);
+          });
+        return () => {
+          cancelled = true;
+        };
+      }
+    }
 
     let cancelled = false;
     setRefreshingEntitlement(true);
@@ -156,7 +163,7 @@ export default function FacemexPlusPage() {
     return () => {
       cancelled = true;
     };
-  }, [loadMe, location.search]);
+  }, [activateTeacherPlan, isTeacherAudience, loadMe, location.search, navigate]);
 
   const startCheckout = async (plan: PlanKey) => {
     setProcessingPlan(plan);
@@ -187,7 +194,7 @@ export default function FacemexPlusPage() {
       const session = await createYocoCheckoutSession({
         amountZar: TEACHER_PLANS[plan].amountZar,
         currency: 'ZAR',
-        successUrl: `${window.location.origin}/facemex-plus?audience=teachers&checkout=success`,
+        successUrl: `${window.location.origin}/facemex-plus?audience=teachers&checkout=success&plan=${plan}`,
         cancelUrl: `${window.location.origin}/facemex-plus?audience=teachers&checkout=cancel`,
         metadata: { plan, source: 'teacher_workspace', billingPeriod: 'monthly' },
         externalId: `${plan}-${Date.now()}`,
@@ -247,8 +254,14 @@ export default function FacemexPlusPage() {
             })}
             <section className="flex min-h-[230px] flex-col rounded-xl border border-[#dedede] bg-white p-4 dark:border-[#333] dark:bg-[#171717] sm:p-6">
               <h2 className="text-lg font-semibold sm:text-xl">Custom</h2>
-              <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">For more than 30 learners or institution-wide needs.</p>
-              <p className="mt-auto pt-5 text-sm text-[#6b6b6b] dark:text-[#aaa]">Custom pricing is arranged with the FaceMeX team.</p>
+              <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">For more than 50 learners or institution-wide needs.</p>
+              <button
+                type="button"
+                onClick={() => window.location.assign('https://wa.me/27721574855?text=' + encodeURIComponent('Hello, I would like a custom FaceMeX Teachers Plan for my educational institution.'))}
+                className="mt-auto inline-flex h-10 w-full items-center justify-center rounded-lg border border-[#d6d6d6] bg-white px-4 text-sm font-medium text-[#202123] transition hover:bg-[#f5f5f5] dark:border-[#444] dark:bg-[#202020] dark:text-white dark:hover:bg-[#282828]"
+              >
+                Contact us on WhatsApp
+              </button>
             </section>
           </div>
           <p className="mt-5 text-sm text-[#666] dark:text-[#aaa]" role="status" aria-live="polite">

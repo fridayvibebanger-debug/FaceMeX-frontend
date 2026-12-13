@@ -45,6 +45,7 @@ interface UserState {
   setVerifiedDev: (v: boolean) => Promise<void>;
   resetDev: () => Promise<void>;
   setMode: (m: 'social' | 'professional') => Promise<void>;
+  activateTeacherPlan: (plan: 'teacher_30_learners' | 'teacher_50_learners') => Promise<void>;
   saveProfessional: (profile: UserState['professional']) => Promise<void>;
   endorseSkill: (skill: string) => Promise<void>;
 }
@@ -153,6 +154,15 @@ export const useUserStore = create<UserState>((set, get) => ({
   },
   resetDev: async () => {
     await api.post('/api/billing/dev/reset', {});
+    await get().loadMe();
+  },
+  activateTeacherPlan: async (plan) => {
+    if (!isSupabaseConfigured) {
+      throw new Error('subscription activation unavailable');
+    }
+    const { error } = await getSupabaseClient().rpc('facemex_activate_teacher_subscription', { p_plan: plan });
+    if (error) throw error;
+    set({ tier: 'pro', teacherPlan: plan });
     await get().loadMe();
   },
   setMode: async (m: 'social' | 'professional') => {

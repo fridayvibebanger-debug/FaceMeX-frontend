@@ -5585,6 +5585,13 @@ export default function AIJobAssistantPage() {
         : 'student'
     );
 
+    const handleComposerModeSelect = (mode: ComposerMode) => {
+      setResponseMode(mode);
+      if (mode === 'teacher') {
+        navigate('/facemex-plus?audience=teachers');
+      }
+    };
+
     useEffect(() => {
       const params = new URLSearchParams(location.search);
       const workspace = params.get('workspace');
@@ -5689,7 +5696,6 @@ export default function AIJobAssistantPage() {
   }, [deepSeekLimit, deepSeekUsage]);
 
   const hasProAccess = hasTier('pro');
-  const hasTeacherAccess = Boolean(userStore.teacherPlan) || import.meta.env.DEV;
 
   const remainingAIUses = useMemo(() => {
     if (deepSeekLimit === null) return null;
@@ -12759,7 +12765,7 @@ Start with the most useful next action. Do not invent personal details, course r
             padding-bottom: 8px !important;
           }
 
-          .fm-ai-workspace footer .fm-universal-composer-row > div:first-child button,
+          .fm-ai-workspace footer .fm-universal-composer-row > div:first-child > button,
           .fm-ai-workspace footer .fm-universal-composer-row button[aria-label='Start voice input'],
           .fm-ai-workspace footer .fm-universal-composer-row button[aria-label='Send'] {
             width: 38px;
@@ -12978,13 +12984,10 @@ Start with the most useful next action. Do not invent personal details, course r
           <button
             type="button"
             onClick={openJobTracker}
-            className={`mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
-              hasTeacherAccess ? 'text-[#555] hover:bg-[#ececeb] hover:text-[#222]' : 'text-[#777] hover:bg-[#ececeb] hover:text-[#222]'
-            }`}
+            className="mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-[#555] transition hover:bg-[#ececeb] hover:text-[#222]"
           >
             <Clock className="h-4 w-4" />
             <span className="min-w-0 flex-1">Tracker</span>
-            {!hasTeacherAccess && <ShieldCheck className="h-3.5 w-3.5 text-[#999]" />}
           </button>
 
           <button
@@ -13891,7 +13894,7 @@ Start with the most useful next action. Do not invent personal details, course r
                     }]),
               ] satisfies ComposerMenuOption[]}
               selectedMode={responseMode}
-              onSelectMode={setResponseMode}
+              onSelectMode={handleComposerModeSelect}
               attachmentPicker={(
                 <>
                   <input
@@ -15003,13 +15006,10 @@ Start with the most useful next action. Do not invent personal details, course r
                   setJobsOpen(false);
                   openJobTracker();
                 }}
-                className={`mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
-                  hasTeacherAccess ? 'text-white/75 hover:bg-white/10 hover:text-white' : 'text-white/50 hover:bg-white/10 hover:text-white/80'
-                }`}
+                className="mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-white/75 transition hover:bg-white/10 hover:text-white"
               >
                 <Clock className="h-4 w-4" />
                 <span className="min-w-0 flex-1">Tracker</span>
-                {!hasTeacherAccess && <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />}
               </button>
 
               <button

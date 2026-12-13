@@ -75,7 +75,7 @@ function statusLabel(status: Learner['status']) {
 }
 
 export default function TeacherTrackerPage({ onClose, initialAction = null }: TeacherTrackerPageProps) {
-  const { teacherPlan, loadMe } = useUserStore();
+  const { loadMe } = useUserStore();
   const [searchParams] = useSearchParams();
   const inviteParam = searchParams.get('invite');
   const assignParam = searchParams.get('assign');
@@ -113,10 +113,8 @@ export default function TeacherTrackerPage({ onClose, initialAction = null }: Te
   const [observationSaving, setObservationSaving] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
 
-  const isTeacher = Boolean(teacherPlan);
-  const previewAccess = import.meta.env.DEV
-    && searchParams.get('preview') === '1'
-    && !isTeacher;
+  const isTeacher = true;
+  const previewAccess = false;
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -388,24 +386,6 @@ export default function TeacherTrackerPage({ onClose, initialAction = null }: Te
     );
   }
 
-  if (!isTeacher && !previewAccess) {
-    return (
-      <main className="grid min-h-screen place-items-center bg-background px-5">
-        <section className="max-w-lg rounded-2xl border bg-card p-8 text-center shadow-sm">
-          <ShieldAlert className="mx-auto h-9 w-9 text-muted-foreground" />
-          <h1 className="mt-4 text-2xl font-semibold">Teachers Plan required</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Learner performance data is available only to eligible Teachers Plan accounts. No classroom data is loaded for this account.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Button asChild variant="outline"><Link to="/ai/job-assistant">Back to FaceMeX</Link></Button>
-            <Button asChild><Link to="/pricing">View plans</Link></Button>
-          </div>
-        </section>
-      </main>
-    );
-  }
-
   const stats = dashboard?.overview;
   const statItems = [
     ['Total learners', stats?.totalLearners ?? '—', Users],
@@ -456,11 +436,11 @@ export default function TeacherTrackerPage({ onClose, initialAction = null }: Te
           <div>
             {onClose ? (
               <Button type="button" variant="ghost" size="sm" className="-ml-2 mb-2" onClick={onClose}>
-                <ArrowLeft className="mr-2 h-4 w-4" />FaceMeX workspace
+                <ArrowLeft className="mr-2 h-4 w-4" />Back to workspace
               </Button>
             ) : (
               <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-                <Link to="/ai/job-assistant"><ArrowLeft className="mr-2 h-4 w-4" />FaceMeX workspace</Link>
+                <Link to="/ai/job-assistant"><ArrowLeft className="mr-2 h-4 w-4" />Back to workspace</Link>
               </Button>
             )}
             <h1 className="text-2xl font-semibold tracking-tight">Learner Performance</h1>
