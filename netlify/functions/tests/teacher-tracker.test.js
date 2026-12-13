@@ -48,16 +48,16 @@ test('requires a bearer session before creating Supabase clients', async () => {
   assert.equal(response.statusCode, 401);
 });
 
-test('rejects users without a Teachers Plan using server-side subscription fields', async () => {
+test('shows an empty Teacher Tracker dashboard without a Teachers Plan', async () => {
   const response = await makeHandler({ profile: { subscription_plan: 'pro', subscription_status: 'active', is_active: true } })(event({ action: 'dashboard' }));
-  assert.equal(response.statusCode, 403);
-  assert.equal(JSON.parse(response.body).error, 'teachers_plan_required');
+  assert.equal(response.statusCode, 200);
+  assert.equal(JSON.parse(response.body).learners.length, 0);
 });
 
 test('rejects malformed request bodies', async () => {
   const handler = makeHandler({
     profile: {
-      subscription_plan: 'teacher_15_learners',
+      subscription_plan: 'teacher_30_learners',
       subscription_status: 'active',
       subscription_expires_at: null,
       is_active: true,

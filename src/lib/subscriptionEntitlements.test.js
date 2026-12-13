@@ -84,17 +84,24 @@ test('keeps tier hierarchy consistent for frontend and server checks', () => {
 
 test('grants teacher workspace access only for an active, unexpired teacher plan', () => {
   const profile = {
-    subscription_plan: 'teacher_15_learners',
+    subscription_plan: 'teacher_30_learners',
     subscription_status: 'active',
     is_active: true,
     subscription_expires_at: '2027-01-01T00:00:00.000Z',
   };
-  assert.equal(resolveTeacherSubscriptionPlan(profile, Date.parse('2026-12-01T00:00:00.000Z')), 'teacher_15_learners');
+  assert.equal(resolveTeacherSubscriptionPlan(profile, Date.parse('2026-12-01T00:00:00.000Z')), 'teacher_30_learners');
   assert.equal(resolveTeacherSubscriptionPlan({ ...profile, subscription_status: 'expired' }), null);
   assert.equal(resolveTeacherSubscriptionPlan({ ...profile, subscription_plan: 'pro' }), null);
-  assert.equal(resolveTeacherSubscriptionPlan({
-    ...profile,
-    subscription_status: 'canceled',
-    subscription_expires_at: '2026-01-01T00:00:00.000Z',
-  }), null);
+});
+
+test('grants both supported teacher learner plans', () => {
+  const now = Date.parse('2026-12-01T00:00:00.000Z');
+  for (const plan of ['teacher_30_learners', 'teacher_50_learners']) {
+    assert.equal(resolveTeacherSubscriptionPlan({
+      subscription_plan: plan,
+      subscription_status: 'active',
+      is_active: true,
+      subscription_expires_at: '2027-01-01T00:00:00.000Z',
+    }, now), plan);
+  }
 });

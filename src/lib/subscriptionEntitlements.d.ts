@@ -6,7 +6,7 @@ export type EntitlementTier =
   | 'business'
   | 'exclusive';
 
-export type TeacherSubscriptionPlan = 'teacher_15_learners' | 'teacher_20_30_learners';
+export type TeacherSubscriptionPlan = 'teacher_30_learners' | 'teacher_50_learners';
 
 export interface SubscriptionProfile {
   tier?: string | null;

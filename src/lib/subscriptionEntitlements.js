@@ -7,8 +7,8 @@ const TIER_ORDER = {
   exclusive: 5,
 };
 const TEACHER_PLANS = new Set([
-  'teacher_15_learners',
-  'teacher_20_30_learners',
+  'teacher_30_learners',
+  'teacher_50_learners',
 ]);
 
 function normalizeTier(value) {
