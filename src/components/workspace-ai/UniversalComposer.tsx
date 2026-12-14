@@ -106,8 +106,10 @@ export default function UniversalComposer({
   const canSend = Boolean(value.trim() || attachments.length);
   const isDisabled = busy || disabled;
   const isLight = tone === 'light';
-  const isMobileMultiline = mobileViewportAware && (isMultiline || attachments.length > 0)
-    && typeof window !== 'undefined' && window.innerWidth < 1024;
+  const isMobileViewport = mobileViewportAware
+    && typeof window !== 'undefined'
+    && window.innerWidth < 1024;
+  const isExpandedLayout = attachments.length > 0 || isMultiline || (isMobileViewport && keyboardVisible);
 
   useEffect(() => {
     if (!voiceListening) {
@@ -150,41 +152,39 @@ export default function UniversalComposer({
     const naturalHeight = textarea.scrollHeight + borderHeight;
     textarea.style.minHeight = previousMinHeight;
     let multilineMeasureHeight = naturalHeight;
-    if (mobileViewportAware && window.innerWidth < 1024) {
-      const wrapper = textarea.parentElement;
-      const layout = wrapper?.parentElement;
-      if (wrapper && layout) {
-        const layoutStyle = window.getComputedStyle(layout);
-        const siblingWidth = Array.from(layout.children)
-          .filter((child) => child !== wrapper)
-          .reduce((width, child) => width + child.getBoundingClientRect().width, 0);
-        const columnGap = Number.parseFloat(layoutStyle.columnGap) || 0;
-        const estimatedCompactWidth = layout.clientWidth - siblingWidth - columnGap * (layout.children.length - 1);
-        const currentTextareaWidth = textarea.getBoundingClientRect().width;
-        if (!isMultiline) {
-          compactTextareaWidthAdjustmentRef.current = currentTextareaWidth - estimatedCompactWidth;
-        }
-        const compactWidth = isMultiline
-          ? estimatedCompactWidth + compactTextareaWidthAdjustmentRef.current
-          : currentTextareaWidth;
-        if (compactWidth > 0) {
-          const measurement = textarea.cloneNode() as HTMLTextAreaElement;
-          measurement.value = value;
-          measurement.classList.remove('col-span-4', 'row-start-1', 'self-start', 'pl-2', 'pr-1', 'pr-9');
-          measurement.classList.add('pl-1', value.trim() ? 'pr-9' : 'pr-1');
-          measurement.style.position = 'fixed';
-          measurement.style.left = '-10000px';
-          measurement.style.top = '0';
-          measurement.style.width = `${compactWidth}px`;
-          measurement.style.height = 'auto';
-          measurement.style.minHeight = '0px';
-          measurement.style.maxHeight = 'none';
-          measurement.style.visibility = 'hidden';
-          measurement.style.overflowY = 'hidden';
-          document.body.appendChild(measurement);
-          multilineMeasureHeight = measurement.scrollHeight + borderHeight;
-          measurement.remove();
-        }
+    const wrapper = textarea.parentElement;
+    const layout = wrapper?.parentElement;
+    if (wrapper && layout) {
+      const layoutStyle = window.getComputedStyle(layout);
+      const siblingWidth = Array.from(layout.children)
+        .filter((child) => child !== wrapper)
+        .reduce((width, child) => width + child.getBoundingClientRect().width, 0);
+      const columnGap = Number.parseFloat(layoutStyle.columnGap) || 0;
+      const estimatedCompactWidth = layout.clientWidth - siblingWidth - columnGap * (layout.children.length - 1);
+      const currentTextareaWidth = textarea.getBoundingClientRect().width;
+      if (!isMultiline) {
+        compactTextareaWidthAdjustmentRef.current = currentTextareaWidth - estimatedCompactWidth;
+      }
+      const compactWidth = isMultiline
+        ? estimatedCompactWidth + compactTextareaWidthAdjustmentRef.current
+        : currentTextareaWidth;
+      if (compactWidth > 0) {
+        const measurement = textarea.cloneNode() as HTMLTextAreaElement;
+        measurement.value = value;
+        measurement.classList.remove('col-span-4', 'row-start-1', 'self-start', 'pl-2', 'pr-1', 'pr-9');
+        measurement.classList.add('pl-1', value.trim() ? 'pr-9' : 'pr-1');
+        measurement.style.position = 'fixed';
+        measurement.style.left = '-10000px';
+        measurement.style.top = '0';
+        measurement.style.width = `${compactWidth}px`;
+        measurement.style.height = 'auto';
+        measurement.style.minHeight = '0px';
+        measurement.style.maxHeight = 'none';
+        measurement.style.visibility = 'hidden';
+        measurement.style.overflowY = 'hidden';
+        document.body.appendChild(measurement);
+        multilineMeasureHeight = measurement.scrollHeight + borderHeight;
+        measurement.remove();
       }
     }
     const viewportHeight = visibleViewportHeight || window.visualViewport?.height || window.innerHeight;
@@ -372,15 +372,14 @@ export default function UniversalComposer({
         </div>
       )}
 
-      <div className={`fm-universal-composer-card box-border w-full ${className} ${
-        attachments.length > 0
-          ? 'rounded-[24px]'
-          : mobileViewportAware && isMultiline
-            ? 'rounded-[24px] lg:rounded-[999px]'
-            : 'rounded-[999px]'
-      } border px-1.5 py-1 shadow-[0_8px_32px_rgba(0,0,0,.14)] sm:px-3 sm:py-1.5 lg:min-h-[52px] lg:px-2 lg:py-1 ${
+      <div
+        data-composer-expanded={isExpandedLayout ? 'true' : 'false'}
+        className={`fm-universal-composer-card box-border w-full ${className} ${
+          isExpandedLayout ? 'rounded-[24px]' : 'rounded-[999px]'
+        } border px-1.5 py-1 shadow-[0_8px_32px_rgba(0,0,0,.14)] sm:px-3 sm:py-1.5 lg:min-h-[52px] lg:px-2 lg:py-1 ${
         isLight ? 'border-black/10 bg-white/95' : 'border-white/10 bg-[#171717] shadow-black/25'
-      }`}>
+        }`}
+      >
         {attachments.length > 0 && (
           <div
             className="grid grid-cols-2 gap-2 px-1 pt-1 sm:grid-cols-3"
@@ -403,7 +402,7 @@ export default function UniversalComposer({
                   role="listitem"
                   className={`relative min-w-0 overflow-hidden rounded-xl ${
                     attachment.previewUrl
-                      ? 'aspect-[1.15] max-w-[190px]'
+                      ? 'aspect-[4/5] max-w-[170px]'
                       : `flex min-h-[76px] items-center gap-3 border p-3 ${
                           isLight ? 'border-black/10 bg-slate-50' : 'border-white/10 bg-[#222]'
                         }`
@@ -467,12 +466,12 @@ export default function UniversalComposer({
         )}
 
         <div className={`${
-          isMobileMultiline
+          isExpandedLayout
             ? 'grid grid-cols-[38px_minmax(0,1fr)_38px_38px] gap-x-1 gap-y-1 sm:grid-cols-[44px_minmax(0,1fr)_44px_44px]'
             : 'flex flex-row items-center gap-1 sm:gap-1.5'
         } fm-universal-composer-row min-h-[38px] w-full min-w-0 sm:min-h-11 lg:min-h-[38px]`}>
           {(onPickAttachments || menuOptions.length > 0) && (
-            <div className={`relative ${isMobileMultiline ? 'col-start-1 row-start-2 self-end' : ''}`} ref={menuRef}>
+            <div className={`relative ${isExpandedLayout ? 'col-start-1 row-start-2 self-end' : ''}`} ref={menuRef}>
               <button
                 type="button"
                 onClick={() => {
@@ -624,7 +623,7 @@ export default function UniversalComposer({
             </div>
           )}
 
-          <div className={isMobileMultiline ? 'contents' : 'relative min-w-0 flex-1'}>
+          <div className={isExpandedLayout ? 'contents' : 'relative min-w-0 flex-1'}>
             <Textarea
               ref={setRefs}
               rows={1}
@@ -649,14 +648,16 @@ export default function UniversalComposer({
               placeholder={placeholder}
               aria-label="Message FaceMeX"
               disabled={isDisabled}
-              style={{ display: 'block' }}
+              style={{ display: 'block', overflowWrap: 'anywhere' }}
               className={`min-h-[38px] min-w-0 w-full resize-none overflow-x-hidden border-0 bg-transparent py-1.5 pl-1 text-[clamp(14px,4vw,16px)] leading-5 shadow-none outline-none focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:whitespace-nowrap sm:min-h-11 sm:py-2 lg:min-h-[30px] lg:py-1.5 ${
                 isLight
                   ? 'text-slate-800 placeholder:text-slate-400'
                   : 'text-white/90 placeholder:text-white/45'
-              } ${isMobileMultiline ? 'col-span-4 row-start-1 self-start pl-2 pr-1' : value.trim() ? 'pr-9' : 'pr-1'} ${mobileViewportAware ? 'fm-universal-composer-hide-scrollbar' : ''}`}
+              } ${isExpandedLayout ? 'col-span-4 row-start-1 self-start pl-2 pr-1' : value.trim() ? 'pr-9' : 'pr-1'} ${mobileViewportAware ? 'fm-universal-composer-hide-scrollbar' : ''}`}
             />
-            {value.trim() && (
+            {value.trim() && !isExpandedLayout && (
+              !mobileViewportAware || typeof window === 'undefined' || window.innerWidth >= 1024
+            ) && (
               <button
                 type="button"
                 aria-label="Expand writing area"
@@ -668,7 +669,7 @@ export default function UniversalComposer({
                   restoreInputFocusOnCloseRef.current = true;
                   setExpanded(true);
                 }}
-                className={`${isMobileMultiline ? 'static col-start-2 row-start-2 self-end' : 'absolute bottom-1 right-0'} flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 ${
+                className={`absolute bottom-1 right-0 flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 ${
                   isLight ? 'text-slate-500 hover:bg-black/5 hover:text-slate-900' : 'text-white/65 hover:bg-white/10 hover:text-white'
                 }`}
               >
@@ -685,7 +686,7 @@ export default function UniversalComposer({
               aria-pressed={voiceListening}
               title={voiceListening ? 'Listening' : 'Voice input'}
               className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 sm:h-11 sm:w-11 lg:h-9 lg:w-9 ${
-                isMobileMultiline ? 'col-start-3 row-start-2 self-end' : ''
+                isExpandedLayout ? 'col-start-3 row-start-2 self-end' : ''
               } ${
                 voiceListening
                   ? 'bg-red-500/15 text-red-500'
@@ -706,11 +707,11 @@ export default function UniversalComposer({
             data-can-send={canSend ? 'true' : 'false'}
             aria-label="Send message"
             className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full shadow-none transition disabled:cursor-not-allowed sm:h-11 sm:w-11 lg:h-9 lg:w-9 ${
-              isMobileMultiline ? 'col-start-4 row-start-2 self-end' : ''
+              isExpandedLayout ? 'col-start-4 row-start-2 self-end' : ''
             } ${
               isLight
-                ? 'bg-[#dedede] text-[#3a3a3a] hover:bg-[#d2d2d2] disabled:bg-[#e7e7e7] disabled:text-[#777]'
-                : 'bg-[#383838] text-white/85 hover:bg-[#484848] disabled:bg-[#383838] disabled:text-white/35'
+                ? 'bg-[#3478f6] text-white hover:bg-[#2868e8] disabled:bg-[#e7e7e7] disabled:text-[#777]'
+                : 'bg-[#3478f6] text-white hover:bg-[#2868e8] disabled:bg-[#383838] disabled:text-white/35'
             }`}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-5 w-5" />}
@@ -811,8 +812,8 @@ export default function UniversalComposer({
               disabled={isDisabled || !canSend}
               className={`min-h-11 rounded-full px-5 ${
                 isLight
-                  ? 'bg-[#dedede] text-[#3a3a3a] hover:bg-[#d2d2d2] disabled:bg-[#e7e7e7] disabled:text-[#777]'
-                  : 'bg-[#383838] text-white/85 hover:bg-[#484848] disabled:bg-[#383838] disabled:text-white/35'
+                  ? 'bg-[#3478f6] text-white hover:bg-[#2868e8] disabled:bg-[#e7e7e7] disabled:text-[#777]'
+                  : 'bg-[#3478f6] text-white hover:bg-[#2868e8] disabled:bg-[#383838] disabled:text-white/35'
               }`}
             >
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ArrowUp className="mr-2 h-4 w-4" />}

@@ -283,6 +283,15 @@ export const api = {
       method: 'GET',
     }),
 
+  getFromSameOrigin: (path: string) =>
+    request(
+      path.startsWith('/') ? path : `/${path}`,
+      {
+        method: 'GET',
+      },
+      ''
+    ),
+
   post: (path: string, body?: any, signal?: AbortSignal) =>
     request(path, {
       method: 'POST',

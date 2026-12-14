@@ -19,6 +19,12 @@
   force = true
 
 [[redirects]]
+  from = "/api/career-search"
+  to = "/.netlify/functions/career-search"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/mexa"
   to = "/.netlify/functions/mexa"
   status = 200

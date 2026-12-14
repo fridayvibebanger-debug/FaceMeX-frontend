@@ -12753,16 +12753,18 @@ Start with the most useful next action. Do not invent personal details, course r
             border-radius: 999px;
           }
 
+          .fm-ai-workspace footer .fm-universal-composer-card[data-composer-expanded='true'] {
+            border-radius: 24px !important;
+          }
+
           .fm-ai-workspace footer .fm-universal-composer-row {
             min-height: 38px;
           }
 
           .fm-ai-workspace footer .fm-universal-composer-row textarea {
             min-height: 38px !important;
-            height: 38px !important;
-            max-height: 38px !important;
-            padding-top: 8px !important;
-            padding-bottom: 8px !important;
+            padding-top: 6px !important;
+            padding-bottom: 6px !important;
           }
 
           .fm-ai-workspace footer .fm-universal-composer-row > div:first-child > button,
@@ -12897,7 +12899,7 @@ Start with the most useful next action. Do not invent personal details, course r
 
           .fm-ai-workspace.fm-theme-dark footer > div {
             width: 100%;
-            max-width: 560px !important;
+            max-width: 640px !important;
           }
 
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card {
@@ -12912,8 +12914,16 @@ Start with the most useful next action. Do not invent personal details, course r
             box-shadow: none !important;
           }
 
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card[data-composer-expanded='true'] {
+            border-radius: 24px !important;
+          }
+
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row {
             min-height: 32px !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card[data-composer-expanded='true'] .fm-universal-composer-row {
+            min-height: 44px !important;
           }
 
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row button[aria-label='Add attachments and tools'],
@@ -12923,6 +12933,24 @@ Start with the most useful next action. Do not invent personal details, course r
             min-width: 32px !important;
             height: 32px !important;
             min-height: 32px !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card[data-composer-expanded='true'] .fm-universal-composer-row button[aria-label='Add attachments and tools'],
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card[data-composer-expanded='true'] .fm-universal-composer-row button[aria-label='Start voice input'],
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card[data-composer-expanded='true'] .fm-universal-composer-row button[aria-label='Send message'] {
+            width: 44px !important;
+            min-width: 44px !important;
+            height: 44px !important;
+            min-height: 44px !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card button[aria-label='Send message']:not(:disabled) {
+            background: #3478f6 !important;
+            color: #fff !important;
+          }
+
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card button[aria-label='Send message']:not(:disabled):hover {
+            background: #2868e8 !important;
           }
 
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card textarea {
@@ -13824,7 +13852,7 @@ Start with the most useful next action. Do not invent personal details, course r
               FaceMeX can make mistakes. Check important information.
             </p>
             <UniversalComposer
-              className="mx-auto w-full max-w-[640px] lg:max-w-[560px]"
+              className="mx-auto w-full max-w-[640px]"
               value={prompt}
               onChange={setPrompt}
               onSend={() => sendPrompt()}
@@ -14132,18 +14160,21 @@ Start with the most useful next action. Do not invent personal details, course r
                         /^[A-Za-z0-9_-]{11}$/.test(video.id) &&
                         extractYouTubeUrlFromText(video.watchUrl) !== null
                       ).slice(0, 2).map((video) => (
-                        <a
+                        <article
                           key={video.id}
-                          href={video.watchUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 flex items-center gap-2 overflow-hidden rounded-[10px] border border-white/10 bg-black/30 p-2 text-[10px] text-white/75"
+                          className="mt-2 overflow-hidden rounded-[10px] border border-white/10 bg-black/30 text-[10px] text-white/75"
                         >
-                          {video.thumbnail && (
-                            <img src={video.thumbnail} alt="" className="h-10 w-16 shrink-0 rounded object-cover" loading="lazy" />
-                          )}
-                          <span className="line-clamp-2">{video.title}</span>
-                        </a>
+                          <iframe
+                            src={`https://www.youtube-nocookie.com/embed/${video.id}`}
+                            title={video.title}
+                            loading="lazy"
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                            className="block aspect-video w-full border-0 bg-black"
+                          />
+                          <p className="line-clamp-2 px-2 py-1.5">{video.title}</p>
+                        </article>
                       ))}
                       {voiceModeAction.approved ? (
                         <p className="mt-2 text-[10px] leading-4 text-amber-100/75">
@@ -14261,18 +14292,21 @@ Start with the most useful next action. Do not invent personal details, course r
                           /^[A-Za-z0-9_-]{11}$/.test(video.id) &&
                           extractYouTubeUrlFromText(video.watchUrl) !== null
                         ).slice(0, 1).map((video) => (
-                          <a
+                          <article
                             key={video.id}
-                            href={video.watchUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="flex items-center gap-2 rounded-[12px] border border-white/10 bg-black/30 p-2 text-[10px] text-white/75"
+                            className="overflow-hidden rounded-[12px] border border-white/10 bg-black/30 text-[10px] text-white/75"
                           >
-                            {video.thumbnail && (
-                              <img src={video.thumbnail} alt="" className="h-10 w-16 shrink-0 rounded object-cover" loading="lazy" />
-                            )}
-                            <span className="line-clamp-2">{video.title}</span>
-                          </a>
+                            <iframe
+                              src={`https://www.youtube-nocookie.com/embed/${video.id}`}
+                              title={video.title}
+                              loading="lazy"
+                              referrerPolicy="strict-origin-when-cross-origin"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              allowFullScreen
+                              className="block aspect-video w-full border-0 bg-black"
+                            />
+                            <p className="line-clamp-2 px-2 py-1.5">{video.title}</p>
+                          </article>
                         ))}
 
                         <div className="grid grid-cols-3 gap-2 pt-1">
