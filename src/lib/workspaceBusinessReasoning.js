@@ -970,6 +970,12 @@ export function buildWorkspaceQualityInstruction(prompt = '') {
   ].filter(Boolean).join('\n');
 }
 
+const CURRENT_INFORMATION_PATTERN = /\b(?:today|latest|newest|current|currently|recent|news|updated|update|this (?:week|month|year)|now|live|as of|last updated|publication date|source date|new rule|new policy|who is|when does|when is|deadline|opening date|closing date|price now|exchange rate|interest rate|research|web search|search online|search the web|find sources|citations?)\b|\b20(?:2[4-9]|3\d)\b/i;
+
+export function workspaceNeedsCurrentInformation(prompt = '') {
+  return CURRENT_INFORMATION_PATTERN.test(String(prompt || ''));
+}
+
 export function buildWorkspaceAccuracyInstruction(prompt = '', options = {}) {
   const text = String(prompt || '');
   const retrievalStatus = String(options.retrievalStatus || 'not_attempted').trim().toLowerCase();
@@ -980,7 +986,7 @@ export function buildWorkspaceAccuracyInstruction(prompt = '', options = {}) {
       source.url.trim()
     ).slice(0, 8)
     : [];
-  const currentInformation = /\b(?:today|latest|current|currently|recent|news|updated|update|this (?:week|month|year)|2024|2025|2026|now|live|new rule|new policy|who is|when does|when is|deadline|opening date|closing date|price now|exchange rate|interest rate)\b/i.test(text);
+  const currentInformation = workspaceNeedsCurrentInformation(text);
   const followUp = /^(?:why|how|what|when|where|which|who|can you|could you|please|again|more|explain|show|continue|and|does|is)\b/i.test(text.trim());
 
   return [
@@ -995,7 +1001,9 @@ export function buildWorkspaceAccuracyInstruction(prompt = '', options = {}) {
     currentInformation
       ? retrievalStatus === 'completed' && sources.length > 0
         ? `Retrieval completed in this request. Base current claims only on these supplied sources and cite the actual source title and URL: ${JSON.stringify(sources)}. Check publication or update dates and distinguish sourced facts from analysis.`
-        : 'This request depends on current information. Live retrieval was not attempted or no suitable verified source was supplied for this request. Do not claim that you checked live information, use live-result wording, or present model memory as current; identify which details are unverified and direct the user to the responsible official or primary source.'
+        : retrievalStatus === 'requested'
+          ? 'A live web search was requested for this response. Use only search results actually returned by the active provider, cite sources actually consulted, and check publication or update dates when available. If no usable results are returned, say current details could not be independently verified; do not treat the request date as the source publication date.'
+          : 'This request depends on current information. Live retrieval was not attempted or no suitable verified source was supplied for this request. Do not claim that you checked live information, use live-result wording, or present model memory as current; identify which details are unverified and direct the user to the responsible official or primary source.'
       : '',
   ].filter(Boolean).join('\n');
 }

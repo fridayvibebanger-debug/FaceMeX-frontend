@@ -17,6 +17,25 @@ function getBearerToken(headers = {}) {
   return String(authorization).match(/^Bearer\s+(\S+)$/i)?.[1] || '';
 }
 
+function getSourceDate(item) {
+  const metatags = item?.pagemap?.metatags;
+  const metadata = Array.isArray(metatags) && metatags[0] && typeof metatags[0] === 'object'
+    ? metatags[0]
+    : {};
+  const dateValue = [
+    metadata['article:published_time'],
+    metadata['article:modified_time'],
+    metadata['og:updated_time'],
+    metadata.datePublished,
+    metadata.date,
+    metadata.datecreated,
+    metadata.publishdate,
+  ].find((value) => typeof value === 'string' && value.trim());
+  if (!dateValue) return '';
+  const date = new Date(dateValue);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+}
+
 export function createCareerSearchHandler({
   env = process.env,
   fetchImpl = fetch,
@@ -94,11 +113,13 @@ export function createCareerSearchHandler({
           try {
             const link = new URL(item.link);
             if (!['http:', 'https:'].includes(link.protocol)) return [];
+            const sourceDate = getSourceDate(item);
             return [{
               title: item.title.trim().slice(0, 300),
               link: link.toString(),
               snippet: String(item.snippet || '').trim().slice(0, 1200),
               displayLink: String(item.displayLink || link.hostname).trim().slice(0, 200),
+              ...(sourceDate ? { sourceDate } : {}),
             }];
           } catch {
             return [];

@@ -1087,6 +1087,30 @@ test('selects up to two distinct YouTube results that match the requested topic'
   );
 });
 
+test('requires YouTube titles to match the topic and the reply before showing videos', () => {
+  const query = "I'm struggling to understand writing essays";
+  const response = 'A strong essay has a clear thesis. Writing the first draft helps you develop the argument.';
+  const relevantVideo = {
+    videoId: 'essaywrite01',
+    title: 'How to write a clear essay',
+    description: 'A complete lesson about writing essays.',
+  };
+  const unrelatedVideo = {
+    videoId: 'careerplan01',
+    title: 'Planning a successful career',
+    description: 'Includes tips for writing essays and building a strong argument.',
+  };
+
+  assert.deepEqual(
+    selectRelevantYouTubeLessonVideos([unrelatedVideo, relevantVideo], query, 2, response),
+    [relevantVideo],
+  );
+  assert.deepEqual(
+    selectRelevantYouTubeLessonVideos([relevantVideo], query, 2, 'Here are some career-planning tips.'),
+    [],
+  );
+});
+
 test('only recommends videos when the reply itself covers their topic', () => {
   assert.equal(
     isWorkspaceVideoRelevantToResponse(

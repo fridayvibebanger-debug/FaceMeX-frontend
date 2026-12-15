@@ -69,7 +69,13 @@ test('searches Google in South Africa and returns bounded source links', async (
       requestedUrl = new URL(url);
       return new Response(JSON.stringify({
         items: [
-          { title: 'Career path', link: 'https://example.org/careers', snippet: 'Study options and career routes.', displayLink: 'example.org' },
+          {
+            title: 'Career path',
+            link: 'https://example.org/careers',
+            snippet: 'Study options and career routes.',
+            displayLink: 'example.org',
+            pagemap: { metatags: [{ 'article:published_time': '2024-06-10T09:30:00Z' }] },
+          },
           { title: 'Unsafe', link: 'javascript:alert(1)', snippet: 'ignored' },
           { link: 'https://example.org/missing-title' },
         ],
@@ -82,11 +88,13 @@ test('searches Google in South Africa and returns bounded source links', async (
   assert.equal(requestedUrl.searchParams.get('key'), configuredEnv.GOOGLE_CUSTOM_SEARCH_API_KEY);
   assert.equal(requestedUrl.searchParams.get('gl'), 'za');
   assert.match(requestedUrl.searchParams.get('q'), /software developer South Africa careers courses/);
+  assert.ok(JSON.parse(response.body).searchedAt);
   assert.deepEqual(JSON.parse(response.body).results, [{
     title: 'Career path',
     link: 'https://example.org/careers',
     snippet: 'Study options and career routes.',
     displayLink: 'example.org',
+    sourceDate: '2024-06-10T09:30:00.000Z',
   }]);
   assert.equal(response.body.includes(configuredEnv.GOOGLE_CUSTOM_SEARCH_API_KEY), false);
 });

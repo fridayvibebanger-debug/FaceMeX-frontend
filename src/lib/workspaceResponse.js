@@ -1415,17 +1415,38 @@ const YOUTUBE_QUERY_STOP_WORDS = new Set([
   'improve', 'skills', 'skill', 'development', 'career', 'plan', 'job',
   'student', 'students', 'learner', 'learners', 'grade', 'grades', 'class', 'classroom',
   'beginner', 'beginners', 'children', 'kids', 'old', 'year', 'human', 'diagram',
+  'struggle', 'struggling', 'understand', 'understanding', 'confused', 'confusing',
 ]);
+
+function normalizeYouTubeTopicTerm(term) {
+  const value = String(term || '').toLowerCase();
+  if (value.length > 5 && value.endsWith('ies')) return `${value.slice(0, -3)}y`;
+  if (value.length > 5 && value.endsWith('ing')) {
+    const stem = value.slice(0, -3);
+    if (/([a-z])\1$/.test(stem)) return stem.slice(0, -1);
+    if (/[aeiou][bcdfghjklmnpqrstvwxyz]$/.test(stem)) return `${stem}e`;
+    return stem;
+  }
+  if (value.length > 4 && value.endsWith('ed')) return value.slice(0, -2);
+  if (value.length > 4 && /(?:ches|shes|sses|xes|zes)$/.test(value)) return value.slice(0, -2);
+  if (value.length > 3 && value.endsWith('s') && !/(?:is|us|ss)$/.test(value)) {
+    return value.slice(0, -1);
+  }
+  return value;
+}
 
 export function selectRelevantYouTubeLessonVideos(videos, query, limit = 2, response = '') {
   if (!Array.isArray(videos) || !Number.isInteger(limit) || limit < 1) return [];
 
   const terms = [...new Set(
     (String(query || '').toLowerCase().match(/[a-z0-9]+/g) || [])
-      .filter((term) => term.length > 2 && !/^\d+$/.test(term) && !YOUTUBE_QUERY_STOP_WORDS.has(term)),
+      .filter((term) => term.length > 2 && !/^\d+$/.test(term) && !YOUTUBE_QUERY_STOP_WORDS.has(term))
+      .map(normalizeYouTubeTopicTerm),
   )];
   if (!terms.length) return [];
-  const responseTerms = new Set(String(response).toLowerCase().match(/[a-z0-9]+/g) || []);
+  const responseTerms = new Set(
+    (String(response).toLowerCase().match(/[a-z0-9]+/g) || []).map(normalizeYouTubeTopicTerm),
+  );
   const responseTopicTerms = response
     ? terms.filter((term) => responseTerms.has(term))
     : [];
@@ -1439,16 +1460,14 @@ export function selectRelevantYouTubeLessonVideos(videos, query, limit = 2, resp
     const id = String(video.videoId || video.id || '').trim();
     if (!id || seenIds.has(id)) continue;
 
-    const searchableText = [
-      video.title,
-      video.description,
-      video.channelTitle,
-    ].filter((value) => typeof value === 'string').join(' ').toLowerCase();
-    const searchableTerms = new Set(searchableText.match(/[a-z0-9]+/g) || []);
-    const matchedTerms = terms.filter((term) => searchableTerms.has(term)).length;
-    const minimumMatches = terms.length > 1 ? 2 : 1;
-    if (matchedTerms < minimumMatches ||
-      responseTopicTerms.some((term) => !searchableTerms.has(term))) continue;
+    const titleTerms = new Set(
+      (String(video.title || '').toLowerCase().match(/[a-z0-9]+/g) || [])
+        .map(normalizeYouTubeTopicTerm),
+    );
+    const matchedTitleTerms = terms.filter((term) => titleTerms.has(term)).length;
+    const minimumTitleMatches = terms.length > 1 ? 2 : 1;
+    if (matchedTitleTerms < minimumTitleMatches ||
+      responseTopicTerms.some((term) => !titleTerms.has(term))) continue;
 
     seenIds.add(id);
     selected.push(video);
@@ -1461,11 +1480,14 @@ export function selectRelevantYouTubeLessonVideos(videos, query, limit = 2, resp
 export function isWorkspaceVideoRelevantToResponse(query, response) {
   const terms = [...new Set(
     (String(query || '').toLowerCase().match(/[a-z0-9]+/g) || [])
-      .filter((term) => term.length > 2 && !/^\d+$/.test(term) && !YOUTUBE_QUERY_STOP_WORDS.has(term)),
+      .filter((term) => term.length > 2 && !/^\d+$/.test(term) && !YOUTUBE_QUERY_STOP_WORDS.has(term))
+      .map(normalizeYouTubeTopicTerm),
   )];
   if (!terms.length || typeof response !== 'string' || !response.trim()) return false;
 
-  const responseTerms = new Set(response.toLowerCase().match(/[a-z0-9]+/g) || []);
+  const responseTerms = new Set(
+    (response.toLowerCase().match(/[a-z0-9]+/g) || []).map(normalizeYouTubeTopicTerm),
+  );
   const matchedTerms = terms.filter((term) => responseTerms.has(term)).length;
   return matchedTerms >= Math.max(1, Math.ceil(terms.length / 2));
 }
