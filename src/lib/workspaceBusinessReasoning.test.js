@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   buildWorkspaceAccuracyInstruction,
+  workspaceNeedsCurrentInformation,
   buildWorkspaceQualityInstruction,
   buildWorkspaceBusinessInstruction,
   calculateBreakEvenAnalysis,
@@ -512,6 +513,19 @@ test('strict accuracy guidance uses only explicitly supplied current sources', (
   assert.match(guidance, /Official announcement/i);
   assert.match(guidance, /https:\/\/www\.gov\.za\/official-announcement/i);
   assert.match(guidance, /publication or update dates/i);
+});
+
+test('current-information requests ask the AI provider for live retrieval', () => {
+  assert.equal(workspaceNeedsCurrentInformation('What is the latest exchange rate today?'), true);
+  assert.equal(workspaceNeedsCurrentInformation('Explain how to write an essay.'), false);
+
+  const guidance = buildWorkspaceAccuracyInstruction(
+    'What is the latest exchange rate today?',
+    { retrievalStatus: 'requested' },
+  );
+  assert.match(guidance, /A live web search was requested/i);
+  assert.match(guidance, /If no usable results are returned/i);
+  assert.match(guidance, /request date as the source publication date/i);
 });
 
 test('high-risk claims require current authoritative verification or explicit uncertainty', () => {

@@ -112,6 +112,7 @@ import {
   createSolveForXGuidanceResponse,
   createWorkspaceMediaPlan,
   extractYouTubeUrlFromText,
+  extractYouTubeVideoId,
   isMathematicsQuestion,
   isYouTubeSummaryRequest,
   normalizeWorkspaceAnswerForDisplay,
@@ -155,6 +156,7 @@ import {
   createBusinessCalculationAnswer,
   buildWorkspaceAccuracyInstruction,
   buildWorkspaceQualityInstruction,
+  workspaceNeedsCurrentInformation,
 } from '@/lib/workspaceBusinessReasoning.js';
 import {
   createLinearFunctionExplanation,
@@ -358,6 +360,8 @@ type ChatMessage = {
     status: 'loading' | 'ready';
     imagesStatus?: 'loading' | 'ready';
     videosStatus?: 'loading' | 'ready';
+    videoQuery?: string;
+    videoSource?: 'topic-search' | 'user-provided';
     showImages: boolean;
     showVideos: boolean;
     imageTopic?: string;
@@ -890,8 +894,7 @@ YouTube Lessons rule:
 - Answer or teach the topic immediately when it is provided. Ask for the topic only when it is missing; never require a grade or level.
 - If the user gives a YouTube link, title, or transcript, summarize the lesson into academic notes.
 - Create sections: Lesson title, Main idea, Key terms, Step-by-step explanation, Important points, Example, Quick revision notes.
-- If a YouTube video is needed, give a YouTube search link like:
-  [Find related lessons on YouTube](https://www.youtube.com/results?search_query=topic)
+- Never include external YouTube links; relevant videos play in the workspace player.
 - Do not pretend to watch a video unless the user provides a link, title, transcript, or enough context.
 
 College and university applications rule:
@@ -938,7 +941,7 @@ Style:
 - When useful, give steps or examples.
 - Use plain English by default and explain necessary technical terms.
 - Match the answer length to the question; for complex requests, include the essential steps, examples, limitations, and a practical next action.
-- For monetary amounts, put exactly one currency marker directly before the number: use R for South African rand and $ for US dollars (for example, R1,250 or $99); never duplicate or combine currency markers. Use normal spelling and capitalization: capitalize R only when grammar, a proper name or acronym, a defined mathematical symbol, or a rand amount requires it. Never capitalize R inside an ordinary word (write "error", not "eRor").
+- For monetary amounts, use one currency marker directly before the number: use R for South African rand and $ for US dollars (for example, R1,250 or $99). Use standard spelling and capitalization elsewhere.
 - If information is uncertain or missing, say what is unknown and ask one focused question only when it blocks a useful answer.
 - For programming or technical questions, explain the solution in plain English and give practical steps. Do not output code, code blocks, pseudocode, programming-language names, or programmer syntax, even when requested.
 - For educational help, teach the method with a clear example instead of only giving the final answer.
@@ -1364,6 +1367,69 @@ function clean(value: unknown) {
   }
 
   return String(value || '').trim();
+}
+
+type WorkspaceSearchSource = {
+  title: string;
+  url: string;
+  sourceDate?: string;
+};
+
+function workspaceSastTimestamp(date = new Date()) {
+  return `${date.toLocaleString('en-ZA', {
+    timeZone: 'Africa/Johannesburg',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })} SAST`;
+}
+
+function normalizeWorkspaceSearchSources(value: unknown): WorkspaceSearchSource[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((source): WorkspaceSearchSource[] => {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) return [];
+    const record = source as Record<string, unknown>;
+    const title = clean(record.title).replace(/\s+/g, ' ').slice(0, 200);
+    try {
+      const url = new URL(clean(record.url));
+      if (!title || !['http:', 'https:'].includes(url.protocol)) return [];
+      const sourceDate = clean(record.sourceDate || record.publishedAt || record.date);
+      return [{ title, url: url.toString(), ...(sourceDate ? { sourceDate } : {}) }];
+    } catch {
+      return [];
+    }
+  }).slice(0, 8);
+}
+
+function appendCurrentInformationNote(answer: string, responseData: unknown): string {
+  const record = responseData && typeof responseData === 'object' && !Array.isArray(responseData)
+    ? responseData as Record<string, unknown>
+    : {};
+  const sources = normalizeWorkspaceSearchSources(record.sources);
+  const responseDate = workspaceSastTimestamp();
+  const hasLiveSearch = record.searched === true;
+
+  if (!hasLiveSearch || !sources.length) {
+    const status = hasLiveSearch
+      ? 'A live search ran, but no usable source links were returned.'
+      : 'A live source check was unavailable or did not complete.';
+    return `${answer}\n\n**Current information check:** ${status} Response generated ${responseDate}. Treat time-sensitive details above as unverified.`;
+  }
+
+  const sourceLines = sources.map((source) => {
+    const title = source.title
+      .replace(/\\/g, '\\\\')
+      .replace(/\[/g, '\\[')
+      .replace(/\]/g, '\\]');
+    const sourceDate = source.sourceDate
+      ? `Page date: ${source.sourceDate}`
+      : 'Page date not provided by search';
+    return `- [${title}](${source.url}) — ${sourceDate}`;
+  }).join('\n');
+
+  return `${answer}\n\n**Response date:** ${responseDate}. Sources were returned for this response; this date is not their publication date.\n\n**Sources checked**\n${sourceLines}`;
 }
 
 function includesAny(value: string, list: string[]) {
@@ -2696,6 +2762,16 @@ function getLinkHref(rawUrl: string) {
   return `https://${cleanValue}`;
 }
 
+function isYouTubeUrl(value: string) {
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+    return ['youtube.com', 'm.youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(hostname);
+  } catch {
+    return false;
+  }
+}
+
 function SourceChip({
   label,
   url,
@@ -2705,6 +2781,17 @@ function SourceChip({
   url: string;
   onClick?: (url: string, label?: string) => void;
 }) {
+  if (isYouTubeUrl(url)) {
+    return (
+      <span
+        className="mx-1 inline-flex max-w-full translate-y-[-1px] items-center rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold leading-none text-slate-700 dark:bg-white/[0.12] dark:text-white/70"
+        title="External YouTube links are disabled in the workspace"
+      >
+        <span className="max-w-[140px] truncate">{label}</span>
+      </span>
+    );
+  }
+
   return (
     <a
       href={url}
@@ -4812,21 +4899,37 @@ function isTrustedMediaUrl(value: string, host: string) {
 function WorkspaceResponseMedia({
   media,
   mode,
+  response,
+  videoQuery,
 }: {
   media: NonNullable<ChatMessage['media']>;
   mode: 'images' | 'videos';
+  response: string;
+  videoQuery?: string;
 }) {
   const [selectedImage, setSelectedImage] = useState<NonNullable<ChatMessage['media']>['images'][number] | null>(null);
   const [failedImageIds, setFailedImageIds] = useState<Set<string>>(() => new Set());
   const modeStatus = mode === 'images'
     ? media.imagesStatus ?? media.status
     : media.videosStatus ?? media.status;
+  const activeVideoQuery = media.videoQuery || videoQuery || '';
+
+  if (
+    mode === 'videos' &&
+    media.videoSource !== 'user-provided' &&
+    !shouldShowWorkspaceVideosForResponse(
+      { showVideos: Boolean(activeVideoQuery), videoQuery: activeVideoQuery },
+      response,
+    )
+  ) {
+    return null;
+  }
 
   if (modeStatus === 'loading') {
     return (
       <div className="my-6 w-full max-w-3xl">
         <h3 className="mb-2 text-sm font-semibold text-white/90">
-          {mode === 'images' ? 'Relevant images' : 'Relevant YouTube lessons'}
+          {mode === 'images' ? 'Relevant images' : 'Relevant videos'}
         </h3>
         <div className="flex items-center gap-2 text-xs text-white/55" role="status">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -4946,23 +5049,31 @@ function WorkspaceResponseMedia({
 
   const verifiedVideos = media.videos.filter((video) =>
     /^[A-Za-z0-9_-]{11}$/.test(video.id) &&
-    extractYouTubeUrlFromText(video.watchUrl) !== null
-  ).slice(0, 2);
-  const videos = verifiedVideos;
+    extractYouTubeVideoId(video.watchUrl) === video.id
+  );
+  const videos = media.videoSource === 'user-provided'
+    ? verifiedVideos.slice(0, 1)
+    : selectRelevantYouTubeLessonVideos(
+      verifiedVideos,
+      activeVideoQuery,
+      2,
+      response,
+    );
   if (!videos.length) return null;
 
   return (
-    <section className="my-3 min-w-0 w-full max-w-3xl" aria-label="Relevant YouTube lessons">
-      <h3 className="mb-2 text-xs font-semibold text-white/85">Relevant YouTube lessons</h3>
+    <section className="my-3 min-w-0 w-full max-w-3xl" aria-label="Relevant videos">
+      <h3 className="mb-2 text-xs font-semibold text-white/85">Relevant videos</h3>
       <div className={`grid min-w-0 gap-2 ${videos.length > 1 ? 'grid-cols-2' : 'grid-cols-1 max-w-[320px] sm:max-w-sm'}`}>
         {videos.map((video) => (
           <article key={video.id} className="min-w-0 overflow-hidden rounded-lg border border-white/10 bg-white/[0.04]">
             <iframe
-              src={`https://www.youtube-nocookie.com/embed/${video.id}`}
+              src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=0&playsinline=1&rel=0&modestbranding=1`}
               title={video.title}
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              sandbox="allow-scripts allow-same-origin allow-presentation"
+              allow="encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
               className="block aspect-video w-full border-0 bg-black"
             />
@@ -8137,6 +8248,7 @@ export default function AIJobAssistantPage() {
       : promptWithDocumentContext;
 
     const intent = detectIntent(finalPrompt, hasAttachments);
+    const currentInformationRequest = workspaceNeedsCurrentInformation(finalPrompt);
     const trimmedPrompt = finalPrompt.trim();
     const isLearningFollowUp =
       /^(?:(?:why|how|what|can you explain|please explain|explain)\b.*\b(?:that|it|this|those|these|step|example|method)\b|make it (?:simpler|clearer|more advanced)\b|explain (?:more simply|more clearly|simply)\b|go deeper\b|give me a more advanced explanation of that topic\b|my answer\b|i tried this practice\b)/i.test(trimmedPrompt) ||
@@ -8474,7 +8586,8 @@ export default function AIJobAssistantPage() {
           throw new Error('Gemini did not return a video summary. Please try again.');
         }
 
-        const answer = `## YouTube video summary\n\n[Open the video on YouTube](${result.watchUrl || youtubeVideoUrl})\n\n${result.summary.trim()}`;
+        const answer = `## Video summary\n\n${result.summary.trim()}`;
+        const sourceVideoId = extractYouTubeVideoId(youtubeVideoUrl);
         setMessages((previous) => [
           ...previous,
           {
@@ -8485,6 +8598,24 @@ export default function AIJobAssistantPage() {
             saved: shouldAutoSaveEducation,
             savedCategory: 'youtube_lessons',
             intent: 'general-question',
+            media: sourceVideoId ? {
+              status: 'ready',
+              imagesStatus: 'ready',
+              videosStatus: 'ready',
+              videoSource: 'user-provided',
+              showImages: false,
+              showVideos: true,
+              images: [],
+              videos: [{
+                id: sourceVideoId,
+                title: 'Video you asked to summarize',
+                channelTitle: '',
+                duration: '',
+                thumbnail: '',
+                watchUrl: `https://www.youtube.com/watch?v=${sourceVideoId}`,
+                relevance: 'Provided for this summary',
+              }],
+            } : undefined,
           },
         ]);
         recordAIUse();
@@ -8550,7 +8681,7 @@ Mathematics learning response:
 - For arithmetic, show each intermediate calculation and briefly explain it. For example, write "4 × 2 = 8, then 8 × 3 = 24" rather than only "24 (not 12)"; explain why an alternative answer is wrong when relevant. Use plain digits for ordinary numbers, never dollar signs; use \\( ... \\) for inline mathematics because $12$ looks like money.
 - If checking the learner's answer, solve independently and substitute the result into the original equation before calling it correct. Compare exact values, equivalent fractions, simplified radicals, and reasonable decimals; do not mark an answer correct from appearance alone. If the notation or working is ambiguous or unsupported, say what needs clarification rather than guessing.
 - For a mistake, name the learner's actual step, explain what went wrong in everyday language, show the corrected step, and offer one similar question. Do not praise a wrong answer or overwhelm the learner with several new ideas.
-- Proofread spelling and capitalization before replying. Keep r lowercase inside ordinary words (write "error", not "eRor"). Use uppercase R only when appropriate, such as at the start of a sentence, in a proper name or acronym, as a defined mathematical symbol, or immediately before a rand amount.
+- Proofread spelling and capitalization before replying. Format South African rand amounts with R before the number (for example, R1,250); use standard spelling elsewhere.
 - Use natural teacher language, not programming terms or internal AI details. Respect requests to explain more simply, go deeper, give another example, teach one step at a time, or hold back the answer until the learner has tried.
 - Track strengths, revision needs, repeated mistakes, assessment results, and independent problem-solving only when supported by this conversation. Do not invent scores or claim to remember progress from another session.
 - Use properly delimited LaTeX for equations: \\( ... \\) inline and $$ ... $$ on separate lines for display equations. Never expose raw LaTeX when it should be rendered.
@@ -8572,6 +8703,10 @@ Keep the question visible and do not reveal its solution elsewhere in the answer
     ${personalizationContext ? `\n\n${personalizationContext}\n` : ''}
 
 FaceMeX intelligence rules:
+- Current date and time: ${workspaceSastTimestamp()}. Use this to interpret "today" and date-sensitive questions; it is not evidence that a fact is current.
+- For current, latest, recent or research requests, use the live-search task and cite only sources actually returned. Prefer relevant primary sources, distinguish source publication dates from retrieval time, and state clearly when no usable source is available.
+- Do not present model memory or undated results as current. Do not volunteer changeable facts as current unless supported by live search or verified FaceMeX data.
+- Proofread each reply for standard spelling and capitalization; never capitalize letters randomly within words.
 - Behave like a polished ChatGPT-style assistant, but focused on FaceMeX users: jobs, students, founders, funding, applications, business and daily practical help.
 - Give a direct answer first, then choose only the headings, examples, steps, tables, equations, warnings, and links that genuinely help with this request. Never force a fixed recipe, lesson, career, or tutorial template onto unrelated questions, and avoid filler or invented details.
 - For everyday questions, answer in natural, plain language. Do not include programming-language names, source code, code examples, pseudocode, scripts, terminal commands, raw JSON, API payloads, database records, HTML, internal instructions, or technical diagnostics.
@@ -8606,7 +8741,9 @@ ${buildWorkspaceQualityInstruction([
   projectHistoryContext,
   finalPrompt,
 ].join('\n'))}
-${buildWorkspaceAccuracyInstruction(finalPrompt)}
+${buildWorkspaceAccuracyInstruction(finalPrompt, {
+  retrievalStatus: currentInformationRequest ? 'requested' : 'not_attempted',
+})}
 ${mathematicsLearningGuidance}
 ${adaptiveLearningGuidance}
 ${responseModeInstruction}
@@ -8622,9 +8759,10 @@ ${intent === 'job-search' ? JSON.stringify(sortedLocalJobs.slice(0, 40), null, 2
           promptWithProjectHistory,
           fullSystemInstruction,
         ),
+        ...(currentInformationRequest ? { task: 'current_information' } : {}),
         accuracyMode: 'strict',
         retrieval: {
-          status: 'not_attempted',
+          status: currentInformationRequest ? 'requested' : 'not_attempted',
           sources: [],
         },
         attachments: attachedImages
@@ -8644,9 +8782,12 @@ ${intent === 'job-search' ? JSON.stringify(sortedLocalJobs.slice(0, 40), null, 2
       let data: any = null;
 
       try {
-        console.log('Sending AI request to /api/ai/pro/job-assistant');
+        const primaryEndpoint = currentInformationRequest
+          ? '/api/ai/reply'
+          : '/api/ai/pro/job-assistant';
+        console.log(`Sending AI request to ${primaryEndpoint}`);
 
-        const res = await api.postViaSameOriginProxy('/api/ai/pro/job-assistant', payload);
+        const res = await api.postViaSameOriginProxy(primaryEndpoint, payload);
 
         data = unwrapApiResponse(res);
       } catch (err: any) {
@@ -8696,9 +8837,12 @@ ${intent === 'job-search' ? JSON.stringify(sortedLocalJobs.slice(0, 40), null, 2
       }
       const usageLimitReached = isAIUsageLimitError(normalizedAnswer);
       if (usageLimitReached) setAiUsageLimitReached(true);
-      const answer = usageLimitReached
+      const baseAnswer = usageLimitReached
         ? createUsageLimitAnswer(hasImages)
         : normalizedAnswer;
+      const answer = currentInformationRequest && !usageLimitReached
+        ? appendCurrentInformationNote(baseAnswer, data)
+        : baseAnswer;
       const parsedResponse = parseWorkspaceFollowUp(answer);
       const displayAnswer = parsedResponse.followUp ? parsedResponse.content : answer;
       const responseId = safeId();
@@ -8727,6 +8871,8 @@ ${intent === 'job-search' ? JSON.stringify(sortedLocalJobs.slice(0, 40), null, 2
             status: 'loading',
             imagesStatus: showResponseImages ? 'loading' : 'ready',
             videosStatus: showResponseVideos ? 'loading' : 'ready',
+            videoQuery: mediaPlan.videoQuery,
+            videoSource: 'topic-search',
             showImages: showResponseImages,
             showVideos: showResponseVideos,
             imageTopic: mediaPlan.educationalPhoto ? mediaPlan.topic : undefined,
@@ -12548,6 +12694,10 @@ Start with the most useful next action. Do not invent personal details, course r
             color: #f5f5f5 !important;
           }
 
+          .fm-ai-workspace.fm-theme-dark footer .fm-universal-composer-card {
+            background: #2f2f2f !important;
+          }
+
           .fm-ai-workspace.fm-theme-dark .fm-composer-card {
             border-color: #414141 !important;
             background: #1d1d1d !important;
@@ -12928,7 +13078,7 @@ Start with the most useful next action. Do not invent personal details, course r
 
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row button[aria-label='Add attachments and tools'],
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row button[aria-label='Start voice input'],
-          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row button[aria-label='Send message'] {
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-row button[aria-label='Submit prompt'] {
             width: 32px !important;
             min-width: 32px !important;
             height: 32px !important;
@@ -12937,19 +13087,19 @@ Start with the most useful next action. Do not invent personal details, course r
 
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card[data-composer-expanded='true'] .fm-universal-composer-row button[aria-label='Add attachments and tools'],
           .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card[data-composer-expanded='true'] .fm-universal-composer-row button[aria-label='Start voice input'],
-          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card[data-composer-expanded='true'] .fm-universal-composer-row button[aria-label='Send message'] {
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card[data-composer-expanded='true'] .fm-universal-composer-row button[aria-label='Submit prompt'] {
             width: 44px !important;
             min-width: 44px !important;
             height: 44px !important;
             min-height: 44px !important;
           }
 
-          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card button[aria-label='Send message']:not(:disabled) {
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card button[aria-label='Submit prompt']:not(:disabled) {
             background: #3478f6 !important;
             color: #fff !important;
           }
 
-          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card button[aria-label='Send message']:not(:disabled):hover {
+          .fm-ai-workspace.fm-theme-dark .fm-universal-composer-card button[aria-label='Submit prompt']:not(:disabled):hover {
             background: #2868e8 !important;
           }
 
@@ -12994,7 +13144,7 @@ Start with the most useful next action. Do not invent personal details, course r
             className="fm-sidebar-new-chat mb-3 flex h-10 w-full items-center gap-3 rounded-lg border border-[#e5e5e5] bg-white px-3 text-left text-sm font-medium text-[#444] transition hover:bg-[#ececeb] hover:text-[#222]"
           >
             <Edit3 className="h-4 w-4 shrink-0" />
-            New chat
+            New AI session
           </button>
         </div>
 
@@ -13760,10 +13910,15 @@ Start with the most useful next action. Do not invent personal details, course r
                                 </div>
                               )}
                               {message.media?.showImages && (
-                                <WorkspaceResponseMedia media={message.media} mode="images" />
+                                <WorkspaceResponseMedia media={message.media} mode="images" response={message.content} />
                               )}
                               {message.media?.showVideos && (
-                                <WorkspaceResponseMedia media={message.media} mode="videos" />
+                                <WorkspaceResponseMedia
+                                  media={message.media}
+                                  mode="videos"
+                                  response={message.content}
+                                  videoQuery={previousUserText}
+                                />
                               )}
                               {message.followUp && (
                                 <WorkspaceFollowUp
@@ -14165,11 +14320,12 @@ Start with the most useful next action. Do not invent personal details, course r
                           className="mt-2 overflow-hidden rounded-[10px] border border-white/10 bg-black/30 text-[10px] text-white/75"
                         >
                           <iframe
-                            src={`https://www.youtube-nocookie.com/embed/${video.id}`}
+                            src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=0&playsinline=1&rel=0&modestbranding=1`}
                             title={video.title}
                             loading="lazy"
                             referrerPolicy="strict-origin-when-cross-origin"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            sandbox="allow-scripts allow-same-origin allow-presentation"
+                            allow="encrypted-media; picture-in-picture; fullscreen"
                             allowFullScreen
                             className="block aspect-video w-full border-0 bg-black"
                           />
@@ -14297,11 +14453,12 @@ Start with the most useful next action. Do not invent personal details, course r
                             className="overflow-hidden rounded-[12px] border border-white/10 bg-black/30 text-[10px] text-white/75"
                           >
                             <iframe
-                              src={`https://www.youtube-nocookie.com/embed/${video.id}`}
+                              src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=0&playsinline=1&rel=0&modestbranding=1`}
                               title={video.title}
                               loading="lazy"
                               referrerPolicy="strict-origin-when-cross-origin"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              sandbox="allow-scripts allow-same-origin allow-presentation"
+                              allow="encrypted-media; picture-in-picture; fullscreen"
                               allowFullScreen
                               className="block aspect-video w-full border-0 bg-black"
                             />
@@ -15016,7 +15173,7 @@ Start with the most useful next action. Do not invent personal details, course r
                 className="mb-3 flex w-full items-center gap-3 rounded-lg border border-white/10 bg-[#212121] px-3 py-2.5 text-left text-sm font-medium text-white transition hover:bg-[#2a2a2a]"
               >
                 <Edit3 className="h-4 w-4 shrink-0" />
-                <span className="min-w-0 truncate">New chat</span>
+                <span className="min-w-0 truncate">New AI session</span>
               </button>
 
               <div className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/35">Work</div>

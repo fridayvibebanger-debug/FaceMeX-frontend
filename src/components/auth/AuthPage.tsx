@@ -1,20 +1,13 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, MailCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2, MailCheck } from 'lucide-react';
 
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { useAuthStore } from '@/store/authStore';
 import { getAuthenticatedReturnTo } from '@/lib/authReturnTo';
 
 type AuthMode = 'login' | 'register';
-
-const AUTH_WELCOME_MESSAGES = [
-  'Welcome back to FaceMeX.',
-  'Good to see you again.',
-  'Ready for your next move?',
-  "Let's make today count.",
-];
 
 function getFriendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error || '');
@@ -60,7 +53,6 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [resettingPassword, setResettingPassword] = useState(false);
-  const [welcomeIndex, setWelcomeIndex] = useState(0);
 
   const [errorText, setErrorText] = useState('');
   const [successText, setSuccessText] = useState('');
@@ -71,25 +63,10 @@ export default function AuthPage() {
 
   const isLogin = mode === 'login';
 
-  const title = useMemo(() => (isLogin ? 'Welcome back' : 'Create your account'), [isLogin]);
-
-  const subtitle = useMemo(
-    () =>
-      isLogin
-        ? 'Sign in to continue to your FaceMeX workspace.'
-        : 'Join FaceMeX and make your next move.',
-    [isLogin]
-  );
-
-  useEffect(() => {
-    if (!isLogin) return;
-
-    const timer = window.setInterval(() => {
-      setWelcomeIndex((index) => (index + 1) % AUTH_WELCOME_MESSAGES.length);
-    }, 11200);
-
-    return () => window.clearInterval(timer);
-  }, [isLogin]);
+  const title = isLogin ? 'Welcome back' : 'Create your account';
+  const subtitle = isLogin
+    ? null
+    : 'Create an account to explore AI tools for learning, careers, and projects.';
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -99,7 +76,6 @@ export default function AuthPage() {
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
-    setWelcomeIndex(0);
     setErrorText('');
     setSuccessText('');
     setShowPassword(false);
@@ -198,17 +174,16 @@ export default function AuthPage() {
         <div className="absolute left-1/2 top-[-260px] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-white/[0.035] blur-[90px]" />
       </div>
 
-      <main className="relative z-10 flex min-h-[100svh] w-full items-center justify-center px-4 py-8 sm:px-6">
+      <main className="relative z-10 flex min-h-[100svh] w-full items-center justify-center px-7 py-8 sm:px-6">
         <motion.section
           initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.99 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
-          className="relative w-full max-w-[420px]"
+          className="relative w-full max-w-[380px]"
         >
           <div className="absolute -inset-px rounded-[30px] bg-gradient-to-b from-white/[0.16] via-white/[0.035] to-white/[0.02]" />
 
-          <div className="relative overflow-hidden rounded-[30px] border border-white/[0.15] bg-[#111112]/95 px-6 pb-7 pt-7 shadow-[0_24px_80px_rgba(0,0,0,0.62)] backdrop-blur-xl sm:px-8 sm:pb-8">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.075),transparent_38%)]" />
+          <div className="relative overflow-hidden rounded-[30px] border border-white/[0.15] bg-[#080808] px-4 pb-3 pt-3 shadow-[0_24px_80px_rgba(0,0,0,0.62)] sm:px-6 sm:pb-6 sm:pt-6">
 
             <div className="relative z-10 text-center">
               <motion.img
@@ -228,29 +203,25 @@ export default function AuthPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.12 }}
-                className="mx-auto mt-5 flex min-h-[68px] max-w-[330px] items-center justify-center text-center text-[27px] font-semibold leading-tight tracking-[-0.035em] text-white sm:min-h-[72px] sm:text-[29px]"
+                className="mx-auto mt-2 flex min-h-[48px] max-w-[330px] items-center justify-center text-center text-[28px] font-semibold leading-tight tracking-[-0.045em] text-white sm:mt-4 sm:min-h-[52px] sm:text-[30px]"
               >
-                {isLogin ? (
-                  <span key={welcomeIndex} className="fm-welcome-message">
-                    {AUTH_WELCOME_MESSAGES[welcomeIndex]}
-                  </span>
-                ) : (
-                  title
-                )}
+                {title}
               </motion.h1>
 
-              <motion.p
-                key={subtitle}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.12 }}
-                className="mx-auto mt-2 max-w-[320px] text-sm leading-relaxed text-white/55"
-              >
-                {subtitle}
-              </motion.p>
+              {subtitle && (
+                <motion.p
+                  key={subtitle}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.12 }}
+                  className="mx-auto mt-1 max-w-[320px] text-sm leading-relaxed text-white/55 sm:mt-1.5"
+                >
+                  {subtitle}
+                </motion.p>
+              )}
             </div>
 
-            <form onSubmit={handleSubmit} className="relative z-10 mt-6 space-y-5">
+            <form onSubmit={handleSubmit} className="relative z-10 mt-3 space-y-4 sm:mt-5">
               <AnimatePresence mode="wait" initial={false}>
                 {!isLogin && (
                   <motion.div
@@ -261,7 +232,7 @@ export default function AuthPage() {
                     transition={{ duration: prefersReducedMotion ? 0 : 0.12, ease: 'easeOut' }}
                     className="space-y-2 overflow-hidden"
                   >
-                    <label htmlFor="auth-name" className="block text-[13px] font-medium text-white/75">
+                    <label htmlFor="auth-name" className="block text-sm font-medium text-white/75">
                       Full name
                     </label>
                     <input
@@ -280,7 +251,7 @@ export default function AuthPage() {
               </AnimatePresence>
 
               <div className="space-y-2">
-                <label htmlFor="auth-email" className="block text-[13px] font-medium text-white/75">
+                <label htmlFor="auth-email" className="block text-sm font-medium text-white/75">
                   Email address
                 </label>
                 <input
@@ -297,7 +268,7 @@ export default function AuthPage() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="auth-password" className="block text-[13px] font-medium text-white/75">
+                <label htmlFor="auth-password" className="block text-sm font-medium text-white/75">
                   Password
                 </label>
                 <div className="relative">
@@ -317,7 +288,7 @@ export default function AuthPage() {
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
                     disabled={submitting || resettingPassword}
-                    className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-white/55 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 disabled:opacity-50"
+                    className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-[#3478f6]/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7aa7ff] disabled:opacity-50"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     aria-pressed={showPassword}
                   >
@@ -336,9 +307,9 @@ export default function AuthPage() {
                     type="button"
                     onClick={handleForgotPassword}
                     disabled={submitting || resettingPassword}
-                    className="rounded-md px-1.5 py-1 text-[13px] font-medium text-white/60 transition-colors duration-200 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/60 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium text-white/65 transition-colors duration-200 hover:bg-white/[0.06] hover:text-[#a9c5ff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#7aa7ff] disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {resettingPassword ? 'Sending reset link...' : 'Forgot Password?'}
+                    {resettingPassword ? 'Sending reset link…' : 'Forgot password?'}
                   </button>
                 </div>
               )}
@@ -387,7 +358,7 @@ export default function AuthPage() {
               <button
                 type="submit"
                 disabled={submitting || resettingPassword}
-                className="mt-1 flex h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-black shadow-[0_8px_24px_rgba(255,255,255,0.08)] transition-colors duration-200 hover:bg-white/90 active:bg-white/85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-70"
+                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#3478f6] text-sm font-semibold text-white shadow-[0_8px_24px_rgba(52,120,246,0.28)] transition-all duration-200 hover:bg-[#2868e8] hover:shadow-[0_10px_28px_rgba(52,120,246,0.38)] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7aa7ff] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {submitting ? (
                   <>
@@ -395,9 +366,15 @@ export default function AuthPage() {
                     <span>{isLogin ? 'Signing in…' : 'Creating account…'}</span>
                   </>
                 ) : isLogin ? (
-                  'Sign in'
+                  <>
+                    <span>Sign in</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </>
                 ) : (
-                  'Create account'
+                  <>
+                    <span>Create account</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </>
                 )}
               </button>
             </form>
@@ -417,14 +394,14 @@ export default function AuthPage() {
               </div>
             )}
 
-            <div className="relative z-10 mt-6 border-t border-white/[0.1] pt-5 text-center text-[13px] text-white/60">
+            <div className="relative z-10 mt-5 border-t border-white/[0.1] pt-4 text-center text-sm text-white/60 sm:mt-6 sm:pt-5">
               {isLogin ? (
                 <>
                   Don&apos;t have an account?{' '}
                   <button
                     type="button"
                     onClick={() => switchMode('register')}
-                    className="rounded-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+                    className="inline-flex min-h-9 items-center rounded-full px-3 font-semibold text-[#a9c5ff] transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7aa7ff]"
                   >
                     Sign up
                   </button>
@@ -435,7 +412,7 @@ export default function AuthPage() {
                   <button
                     type="button"
                     onClick={() => switchMode('login')}
-                    className="rounded-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
+                    className="inline-flex min-h-9 items-center rounded-full px-3 font-semibold text-[#a9c5ff] transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7aa7ff]"
                   >
                     Sign in
                   </button>
