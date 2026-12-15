@@ -1,5 +1,10 @@
 export const SEO_SITE_ORIGIN = 'https://facemexsocial.com';
 
+export function getSeoCanonicalUrl(path: string) {
+  const normalizedPath = path.replace(/\/+$/, '') || '/';
+  return `${SEO_SITE_ORIGIN}${normalizedPath === '/' ? '/' : `${normalizedPath}/`}`;
+}
+
 export type SeoSection = {
   heading: string;
   paragraphs: string[];
@@ -36,10 +41,10 @@ export type SeoArticle = {
 export const seoLandingPages: SeoLandingPage[] = [
   {
     path: '/',
-    title: 'FaceMeX — AI Learning, Careers & Opportunities',
-    description: 'AI assistance for learning and practical tools for job discovery, CV and document preparation, and interview practice — in one FaceMeX workspace.',
-    heading: 'AI support for learning and career preparation',
-    introduction: 'FaceMeX brings an AI assistant together with practical tools for learning, job discovery and career preparation. Ask questions, work through a topic, and get help turning your next step into an action.',
+    title: 'FaceMeX — AI Learning, Career Development & Opportunities',
+    description: 'Discover FaceMeX, an AI-powered learning and career development platform for students, graduates and job seekers. Learn new concepts, prepare CVs, practise interviews, and explore job opportunities with practical AI-supported tools.',
+    heading: 'FaceMeX — AI learning and career preparation',
+    introduction: 'FaceMeX is a South African AI-powered learning and career preparation platform for students, graduates and job seekers. Learn new concepts, develop practical skills, discover opportunities, prepare your CV and practise for interviews with AI-supported tools.',
     sections: [
       {
         heading: 'Learn by asking and practising',
@@ -195,9 +200,9 @@ export const seoLandingPages: SeoLandingPage[] = [
   {
     path: '/about',
     title: 'About FaceMeX | AI Learning and Career Workspace',
-    description: 'Learn about FaceMeX, an AI workspace with tools for learning, practical activities, job discovery, documents, CV preparation and interviews.',
+    description: 'Learn about FaceMeX, a South African AI-powered platform helping students, graduates and job seekers build skills and prepare for work.',
     heading: 'About FaceMeX',
-    introduction: 'FaceMeX is an AI-powered workspace focused on learning and career preparation. It brings conversational assistance together with tools for practical learning, job discovery and professional documents.',
+    introduction: 'FaceMeX is a South African AI-powered learning and career preparation platform for students, graduates and job seekers. It combines AI learning support and practical activities with job discovery, CV and document preparation, and interview practice.',
     sections: [
       { heading: 'What the workspace includes', paragraphs: ['The current workspace includes AI conversations, learning and lesson support, Practical Lab activities, job discovery, project conversations, CV and document assistance, and interview preparation. Feature availability may vary by account plan.'] },
       { heading: 'How to use AI responses', paragraphs: ['AI output is generated assistance, not authoritative advice. Review responses, confirm important information with suitable sources and use your own judgement before taking action.'] },
@@ -348,6 +353,14 @@ export function getSeoArticle(path: string) {
   return seoArticles.find((article) => article.slug === slug);
 }
 
+export function isPublicSeoPath(path: string) {
+  const normalizedPath = path.replace(/\/+$/, '') || '/';
+  return normalizedPath === '/' ||
+    normalizedPath === '/resources' ||
+    Boolean(getSeoPage(normalizedPath)) ||
+    Boolean(getSeoArticle(normalizedPath));
+}
+
 export const nonIndexableSeoRoutes: Record<string, { title: string; description: string }> = {
   '/login': {
     title: 'Sign In | FaceMeX',
@@ -397,19 +410,19 @@ export const nonIndexableSeoRoutes: Record<string, { title: string; description:
 
 export function getSeoMetadata(path: string) {
   const page = getSeoPage(path);
-  if (page) return { title: page.title, description: page.description, canonical: `${SEO_SITE_ORIGIN}${page.path}`, indexable: true };
+  if (page) return { title: page.title, description: page.description, canonical: getSeoCanonicalUrl(page.path), indexable: true };
 
   const article = getSeoArticle(path);
   if (article) {
     const articlePath = `/resources/${article.slug}`;
-    return { title: article.title, description: article.description, canonical: `${SEO_SITE_ORIGIN}${articlePath}`, indexable: true };
+    return { title: article.title, description: article.description, canonical: getSeoCanonicalUrl(articlePath), indexable: true };
   }
 
   if (path === '/resources') {
     return {
       title: 'Learning and Career Guides | FaceMeX Resources',
       description: 'Practical guides to AI-assisted study, student CVs, interviews, career choices, job searching and skill development.',
-      canonical: `${SEO_SITE_ORIGIN}/resources`,
+      canonical: getSeoCanonicalUrl('/resources'),
       indexable: true,
     };
   }

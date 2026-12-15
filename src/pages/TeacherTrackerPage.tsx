@@ -49,6 +49,11 @@ type LearnerProfile = {
   alerts: Array<{ id: string; pattern_type: string; evidence_summary: string; status: string; teacher_note: string | null; created_at: string }>;
 };
 
+type TeacherTrackerPageProps = {
+  onClose?: () => void;
+  initialAction?: 'invite' | 'assign' | null;
+};
+
 const FILTERS = [
   ['all', 'All learners'],
   ['needs_support', 'Needs support'],
@@ -57,8 +62,6 @@ const FILTERS = [
   ['pending_tasks', 'Pending tasks'],
   ['suspicious', 'Suspicious activity'],
 ] as const;
-const TEACHER_PLAN_TIERS = new Set(['teacher', 'teacher_30_learners', 'teacher_50_learners']);
-
 function formatActivity(value: string | null) {
   if (!value) return 'No activity recorded';
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
@@ -71,15 +74,15 @@ function statusLabel(status: Learner['status']) {
   return 'Insufficient learning data';
 }
 
-export default function TeacherTrackerPage() {
-  const { tier, loadMe } = useUserStore();
+export default function TeacherTrackerPage({ onClose, initialAction = null }: TeacherTrackerPageProps) {
+  const { loadMe } = useUserStore();
   const [searchParams] = useSearchParams();
   const inviteParam = searchParams.get('invite');
   const assignParam = searchParams.get('assign');
   const invitationToken = inviteParam && inviteParam !== '1' ? inviteParam : null;
   const [accessChecked, setAccessChecked] = useState(false);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -110,7 +113,8 @@ export default function TeacherTrackerPage() {
   const [observationSaving, setObservationSaving] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
 
-  const isTeacher = TEACHER_PLAN_TIERS.has(String(tier || '').toLowerCase());
+  const isTeacher = true;
+  const previewAccess = false;
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -142,17 +146,17 @@ export default function TeacherTrackerPage() {
   }, [accessChecked, isTeacher, invitationToken, loadDashboard]);
 
   useEffect(() => {
-    if (!accessChecked || !isTeacher || inviteParam !== '1') return;
+    if (!accessChecked || (!isTeacher && !previewAccess) || (inviteParam !== '1' && initialAction !== 'invite')) return;
     setInviteDialogOpen(true);
-  }, [accessChecked, inviteParam, isTeacher]);
+  }, [accessChecked, initialAction, inviteParam, isTeacher, previewAccess]);
 
   useEffect(() => {
-    if (!accessChecked || !isTeacher || assignParam !== '1') return;
+    if (!accessChecked || (!isTeacher && !previewAccess) || (assignParam !== '1' && initialAction !== 'assign')) return;
     setTaskDialogOpen(true);
-  }, [accessChecked, assignParam, isTeacher]);
+  }, [accessChecked, assignParam, initialAction, isTeacher, previewAccess]);
 
   useEffect(() => {
-    if (!accessChecked || !invitationToken) return;
+    if (!accessChecked || !isTeacher || !invitationToken) return;
     let active = true;
     setInvitationAcceptance('loading');
     teacherTrackerRequest<{ classroomId: string }>('accept_invitation', { token: invitationToken })
@@ -171,7 +175,7 @@ export default function TeacherTrackerPage() {
     return () => {
       active = false;
     };
-  }, [accessChecked, invitationToken]);
+  }, [accessChecked, invitationToken, isTeacher]);
 
   const addInvitationEmails = () => {
     const addresses = inviteEmail.split(/[,\s;]+/).map((value) => value.trim().toLowerCase()).filter(Boolean);
@@ -382,59 +386,83 @@ export default function TeacherTrackerPage() {
     );
   }
 
-
-  if (!isTeacher) {
-    return (
-      <main className="grid min-h-screen place-items-center bg-background px-5">
-        <section className="max-w-lg rounded-2xl border bg-card p-8 text-center shadow-sm">
-          <ShieldAlert className="mx-auto h-9 w-9 text-muted-foreground" />
-          <h1 className="mt-4 text-2xl font-semibold">Teachers Plan required</h1>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Learner performance data is available only to eligible Teachers Plan accounts. No classroom data is loaded for this account.
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Button asChild variant="outline"><Link to="/ai/job-assistant">Back to FaceMeX</Link></Button>
-            <Button asChild><Link to="/pricing">View plans</Link></Button>
-          </div>
-        </section>
-      </main>
-    );
-  }
-
   const stats = dashboard?.overview;
   const statItems = [
-    ['Total learners', stats?.totalLearners ?? 0, Users],
-    ['Active learners', stats?.activeLearners ?? 0, GraduationCap],
-    ['Needs support', stats?.learnersNeedingSupport ?? 0, ShieldAlert],
-    ['Making progress', stats?.learnersMakingProgress ?? 0, BarChart3],
-    ['Pending tasks', stats?.pendingTasks ?? 0, BookOpen],
-    ['Completed tasks', stats?.completedTasks ?? 0, BookOpen],
-    ['Overdue tasks', stats?.overdueTasks ?? 0, Clock3],
-    ['Integrity alerts', stats?.suspiciousActivitiesAwaitingReview ?? 0, ShieldAlert],
+    ['Total learners', stats?.totalLearners ?? '—', Users],
+    ['Active learners', stats?.activeLearners ?? '—', GraduationCap],
+    ['Needs support', stats?.learnersNeedingSupport ?? '—', ShieldAlert],
+    ['Making progress', stats?.learnersMakingProgress ?? '—', BarChart3],
+    ['Pending tasks', stats?.pendingTasks ?? '—', BookOpen],
+    ['Completed tasks', stats?.completedTasks ?? '—', BookOpen],
+    ['Overdue tasks', stats?.overdueTasks ?? '—', Clock3],
+    ['Integrity alerts', stats?.suspiciousActivitiesAwaitingReview ?? '—', ShieldAlert],
   ] as const;
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="fm-teacher-tracker min-h-screen bg-[#0d0d0d] text-white">
+      <style>{`
+        .fm-teacher-tracker .bg-background { background-color: #0d0d0d; }
+        .fm-teacher-tracker .bg-card { background-color: #171717; }
+        .fm-teacher-tracker .text-muted-foreground { color: rgb(255 255 255 / 55%); }
+        .fm-teacher-tracker .border { border-color: rgb(255 255 255 / 10%); }
+        .fm-teacher-tracker button { color: inherit; }
+        .fm-teacher-tracker [class~="bg-muted/30"],
+        .fm-teacher-tracker [class~="bg-muted/40"] { background-color: rgb(255 255 255 / 5%); }
+        .fm-teacher-tracker button[class~="bg-primary"] {
+          background-color: #fff;
+          color: #222;
+        }
+        .fm-teacher-tracker button[class~="bg-primary"]:hover { background-color: #e8e8e7; }
+        .fm-teacher-tracker button[class~="bg-destructive"] { color: #fff; }
+        .fm-teacher-tracker button[class~="bg-secondary"] { background-color: #292929; }
+        .fm-teacher-tracker button[class~="bg-background"] {
+          border-color: rgb(255 255 255 / 14%);
+          background-color: #1a1a1a;
+          color: #fff;
+        }
+        .fm-teacher-tracker button[class~="bg-background"]:hover { background-color: #292929; }
+        .fm-teacher-tracker input:not([type="checkbox"]):not([type="radio"]),
+        .fm-teacher-tracker textarea,
+        .fm-teacher-tracker select {
+          border-color: rgb(255 255 255 / 14%);
+          background-color: #171717;
+          color: #fff;
+        }
+        .fm-teacher-tracker input::placeholder,
+        .fm-teacher-tracker textarea::placeholder { color: rgb(255 255 255 / 42%); }
+      `}</style>
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-              <Link to="/ai/job-assistant"><ArrowLeft className="mr-2 h-4 w-4" />FaceMeX workspace</Link>
-            </Button>
+            {onClose ? (
+              <Button type="button" variant="ghost" size="sm" className="-ml-2 mb-2" onClick={onClose}>
+                <ArrowLeft className="mr-2 h-4 w-4" />Back to workspace
+              </Button>
+            ) : (
+              <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
+                <Link to="/ai/job-assistant"><ArrowLeft className="mr-2 h-4 w-4" />Back to workspace</Link>
+              </Button>
+            )}
             <h1 className="text-2xl font-semibold tracking-tight">Learner Performance</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {dashboard?.classroom.name || 'Teacher classroom'} · evidence-based classroom overview
+              {previewAccess ? 'Local preview · learner data hidden' : dashboard?.classroom.name || 'Teacher classroom'} · evidence-based classroom overview
             </p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => void loadDashboard()} disabled={loading}>
+            {!previewAccess && <Button variant="outline" onClick={() => void loadDashboard()} disabled={loading}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Refresh
-            </Button>
+            </Button>}
             <Button variant="outline" onClick={() => setTaskDialogOpen(true)}><Plus className="mr-2 h-4 w-4" />Assign task</Button>
             <Button onClick={() => setInviteDialogOpen(true)}><Plus className="mr-2 h-4 w-4" />Add learners</Button>
           </div>
         </header>
+
+        {previewAccess && (
+          <div role="status" className="mt-5 rounded-xl border border-sky-400/25 bg-sky-400/10 p-4 text-sm text-sky-100">
+            Local preview only: subscription access is bypassed in development so you can inspect this dashboard. No learner data is loaded, and invitations or tasks cannot be saved.
+          </div>
+        )}
 
         {error && (
           <div role="alert" className="mt-6 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
@@ -474,7 +502,7 @@ export default function TeacherTrackerPage() {
                 </li>
               ))}
             </ul>
-          ) : <p className="p-4 text-sm text-muted-foreground">No invitations yet.</p>}
+          ) : <p className="p-4 text-sm text-muted-foreground">{previewAccess ? 'Invitation data is not loaded in preview mode.' : 'No invitations yet.'}</p>}
         </section>
 
         <section className="mt-6 rounded-xl border bg-card">
@@ -498,7 +526,7 @@ export default function TeacherTrackerPage() {
                 })}</tbody>
               </table>
             </div>
-          ) : <p className="p-4 text-sm text-muted-foreground">No assignments have been made yet.</p>}
+          ) : <p className="p-4 text-sm text-muted-foreground">{previewAccess ? 'Task data is not loaded in preview mode.' : 'No assignments have been made yet.'}</p>}
         </section>
 
         <section className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(260px,0.8fr)]">
@@ -545,9 +573,9 @@ export default function TeacherTrackerPage() {
             ) : visibleLearners.length === 0 ? (
               <div className="p-8 text-center">
                 <Users className="mx-auto h-8 w-8 text-muted-foreground" />
-                <p className="mt-3 font-medium">{dashboard?.learners.length ? 'No learners match these filters' : 'No learners have joined yet'}</p>
+                <p className="mt-3 font-medium">{previewAccess ? 'Learner data is not loaded in preview mode' : dashboard?.learners.length ? 'No learners match these filters' : 'No learners have joined yet'}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {dashboard?.learners.length ? 'Try another search or filter.' : 'Learner information will appear after a classroom invitation is accepted.'}
+                  {previewAccess ? 'Connect an eligible classroom to view real learner information.' : dashboard?.learners.length ? 'Try another search or filter.' : 'Learner information will appear after a classroom invitation is accepted.'}
                 </p>
               </div>
             ) : (
@@ -605,7 +633,7 @@ export default function TeacherTrackerPage() {
                 </ul>
               ) : (
                 <p className="mt-4 text-sm text-muted-foreground">
-                  {dashboard?.hasLearningEvidence ? 'No topic has sufficient evidence of difficulty.' : 'Insufficient learning data.'}
+                  {previewAccess ? 'Topic data is not loaded in preview mode.' : dashboard?.hasLearningEvidence ? 'No topic has sufficient evidence of difficulty.' : 'Insufficient learning data.'}
                 </p>
               )}
             </section>
@@ -624,7 +652,7 @@ export default function TeacherTrackerPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-4 text-sm text-muted-foreground">No alerts awaiting review.</p>
+                <p className="mt-4 text-sm text-muted-foreground">{previewAccess ? 'Alert data is not loaded in preview mode.' : 'No alerts awaiting review.'}</p>
               )}
             </section>
           </aside>
@@ -702,14 +730,15 @@ export default function TeacherTrackerPage() {
               <div className="rounded-xl border p-4">
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <input type="checkbox" checked={assignAll} onChange={(event) => { setAssignAll(event.target.checked); if (event.target.checked) setSelectedLearnerIds([]); }} />
-                  Assign to all active classroom learners ({dashboard?.learners.length || 0})
+                  Assign to all active classroom learners ({previewAccess ? 'not loaded' : dashboard?.learners.length || 0})
                 </label>
                 {!assignAll && <div className="mt-3 max-h-36 space-y-2 overflow-y-auto">{(dashboard?.learners || []).map((learner) => <label key={learner.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selectedLearnerIds.includes(learner.id)} onChange={(event) => setSelectedLearnerIds((current) => event.target.checked ? [...current, learner.id] : current.filter((id) => id !== learner.id))} />{learner.name} <span className="text-xs text-muted-foreground">{learner.email}</span></label>)}</div>}
               </div>
+              {previewAccess && <p role="status" className="text-sm text-muted-foreground">Preview only — connect a Teachers Plan account to save tasks.</p>}
               {taskError && <p role="alert" className="text-sm text-destructive">{taskError}</p>}
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setTaskDialogOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={taskSaving || (!assignAll && selectedLearnerIds.length === 0)}>{taskSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Assign task</Button>
+                <Button type="submit" disabled={previewAccess || taskSaving || (!assignAll && selectedLearnerIds.length === 0)}>{taskSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Assign task</Button>
               </div>
             </form>
           </section>
@@ -776,10 +805,11 @@ export default function TeacherTrackerPage() {
               <Button type="button" variant="outline" onClick={addInvitationEmails}>Add</Button>
             </div>
             {inviteEmails.length > 0 && <ul className="mt-3 space-y-2">{inviteEmails.map((email) => <li key={email} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm"><span>{email}</span><button type="button" aria-label={`Remove ${email}`} className="text-muted-foreground hover:text-foreground" onClick={() => setInviteEmails((current) => current.filter((item) => item !== email))}><Trash2 className="h-4 w-4" /></button></li>)}</ul>}
+            {previewAccess && <p role="status" className="mt-3 text-sm text-muted-foreground">Preview only — invitations are not sent or saved.</p>}
             {inviteError && <p role="alert" className="mt-3 text-sm text-destructive">{inviteError}</p>}
             <div className="mt-6 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setInviteDialogOpen(false)}>Close</Button>
-              <Button onClick={() => void sendInvitations()} disabled={!inviteEmails.length || inviteSending}>{inviteSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}Send invitations</Button>
+              <Button onClick={() => void sendInvitations()} disabled={previewAccess || !inviteEmails.length || inviteSending}>{inviteSending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}Send invitations</Button>
             </div>
           </section>
         </div>

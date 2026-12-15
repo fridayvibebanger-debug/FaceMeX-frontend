@@ -1,5 +1,5 @@
-import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient';
-import { toSameOriginAIProxyPath } from './aiProxyPath.js';
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
+import { resolveAIEndpointPath } from './aiProxyPath.js';
 
 export const API_URL =
   import.meta.env.VITE_API_URL ||
@@ -69,12 +69,11 @@ async function getSupabaseSessionData() {
       userId: '',
       userName: '',
       userEmail: '',
-      userTier: '',
     };
   }
 
   try {
-    const { data } = await supabase.auth.getSession();
+    const { data } = await getSupabaseClient().auth.getSession();
     const session = data.session;
     const user = session?.user;
 
@@ -84,7 +83,6 @@ async function getSupabaseSessionData() {
         userId: '',
         userName: '',
         userEmail: '',
-        userTier: '',
       };
     }
 
@@ -95,7 +93,6 @@ async function getSupabaseSessionData() {
       userId: user.id || '',
       userName: clean(meta.full_name || meta.name || user.email),
       userEmail: user.email || '',
-      userTier: clean(meta.tier || meta.plan || ''),
     };
   } catch {
     return {
@@ -103,7 +100,6 @@ async function getSupabaseSessionData() {
       userId: '',
       userName: '',
       userEmail: '',
-      userTier: '',
     };
   }
 }
@@ -126,7 +122,7 @@ async function buildAuthHeaders() {
     'jwt',
   ]);
 
-  const token = normalizeBearerToken(storedToken || supabaseSession.accessToken);
+  const token = normalizeBearerToken(supabaseSession.accessToken || storedToken);
 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -135,13 +131,13 @@ async function buildAuthHeaders() {
   const jwtPayload = parseJwtPayload(token) || {};
 
   let userId =
+    supabaseSession.userId ||
     readLocalStorage([
       'facemex_user_id',
       'faceme_user_id',
       'userId',
       'user_id',
     ]) ||
-    supabaseSession.userId ||
     clean(jwtPayload.sub || jwtPayload.user_id || jwtPayload.id);
 
   let userName =
@@ -169,22 +165,6 @@ async function buildAuthHeaders() {
     supabaseSession.userEmail ||
     clean(jwtPayload.email);
 
-  let userTier =
-    readLocalStorage([
-      'facemex_user_tier',
-      'faceme_user_tier',
-      'userTier',
-      'tier',
-      'plan',
-    ]) ||
-    supabaseSession.userTier ||
-    clean(
-      jwtPayload?.user_metadata?.tier ||
-        jwtPayload?.user_metadata?.plan ||
-        jwtPayload?.tier ||
-        jwtPayload?.plan
-    );
-
   if (userId) {
     headers['x-user-id'] = userId;
 
@@ -209,15 +189,6 @@ async function buildAuthHeaders() {
     try {
       window.localStorage.setItem('faceme_user_email', userEmail);
       window.localStorage.setItem('facemex_user_email', userEmail);
-    } catch {}
-  }
-
-  if (userTier) {
-    headers['x-user-tier'] = userTier;
-
-    try {
-      window.localStorage.setItem('faceme_user_tier', userTier);
-      window.localStorage.setItem('facemex_user_tier', userTier);
     } catch {}
   }
 
@@ -268,8 +239,10 @@ async function request(path: string, options: RequestInit = {}, baseUrl = API_UR
 
   const isFormData =
     typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const isBlob =
+    typeof Blob !== 'undefined' && options.body instanceof Blob;
 
-  const baseHeaders: Record<string, string> = isFormData
+  const baseHeaders: Record<string, string> = isFormData || isBlob
     ? {}
     : {
         'Content-Type': 'application/json',
@@ -310,7 +283,16 @@ export const api = {
       method: 'GET',
     }),
 
-  post: (path: string, body?: any) =>
+  getFromSameOrigin: (path: string) =>
+    request(
+      path.startsWith('/') ? path : `/${path}`,
+      {
+        method: 'GET',
+      },
+      ''
+    ),
+
+  post: (path: string, body?: any, signal?: AbortSignal) =>
     request(path, {
       method: 'POST',
       body:
@@ -319,11 +301,38 @@ export const api = {
           : body !== undefined
             ? JSON.stringify(body)
             : undefined,
+      signal,
     }),
 
-  postViaSameOriginProxy: (path: string, body?: any) =>
+  postAudio: (path: string, audio: Blob, signal?: AbortSignal) =>
+    request(path, {
+      method: 'POST',
+      body: audio,
+      signal,
+      headers: {
+        'Content-Type': audio.type || 'audio/webm',
+      },
+    }),
+
+  postViaSameOriginProxy: (path: string, body?: any, signal?: AbortSignal) =>
     request(
-      toSameOriginAIProxyPath(path, import.meta.env.PROD),
+      resolveAIEndpointPath(path),
+      {
+        method: 'POST',
+        body:
+          body instanceof FormData
+            ? body
+            : body !== undefined
+              ? JSON.stringify(body)
+              : undefined,
+        signal,
+      },
+      ''
+    ),
+
+  postToSameOrigin: (path: string, body?: any) =>
+    request(
+      path.startsWith('/') ? path : `/${path}`,
       {
         method: 'POST',
         body:

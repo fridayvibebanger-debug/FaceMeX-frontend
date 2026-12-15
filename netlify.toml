@@ -5,6 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_STORAGE_BUCKET,VITE_SUPABASE_STORAGE_BUCKET,VITE_API_URL,VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
 
 [functions]
   node_bundler = "esbuild"
@@ -18,8 +19,20 @@
   force = true
 
 [[redirects]]
+  from = "/api/career-search"
+  to = "/.netlify/functions/career-search"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/mexa"
+  to = "/.netlify/functions/mexa"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/auth/*"
-  to = "https://facemex-backend.onrender.com/api/auth/:splat"
+  to = "https://facemex-backend-4akg.onrender.com/api/auth/:splat"
   status = 200
   force = true
 
@@ -45,11 +58,17 @@
   status = 200
   force = true
 
-[[redirects]]
+  [[redirects]]
   from = "/api/teacher-tracker"
   to = "/.netlify/functions/teacher-tracker"
   status = 200
   force = true
+
+  [[redirects]]
+    from = "/api/study-room"
+    to = "/.netlify/functions/pdf-study-room"
+    status = 200
+    force = true
 
 # Serve generated route-specific HTML before the SPA fallback.
 [[redirects]]

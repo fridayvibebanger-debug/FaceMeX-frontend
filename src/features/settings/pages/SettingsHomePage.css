@@ -1,100 +1,74 @@
 .settings-home {
-  box-sizing: border-box;
-  min-height: 100dvh;
-  overflow-x: hidden;
-  background: #000;
-  color: #fff;
-  padding: calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 32px);
-}
-
-.settings-home-content {
-  width: min(calc(100% - 40px), 680px);
+  width: 100%;
+  min-width: 0;
   margin: 0 auto;
 }
 
-.settings-home-header {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 48px;
-  align-items: center;
-  min-height: 56px;
-}
-
-.settings-home-header h1 {
-  margin: 0;
-  color: #fff;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  text-align: center;
-}
-
-.settings-home-back,
-.settings-home-header-spacer {
-  display: inline-flex;
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 50%;
-  background: #242424;
-  color: #fff;
-}
-
-.settings-home-back {
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-
-.settings-home-back:hover {
-  background: #3f3f3f;
-}
-
-.settings-home-back svg {
-  width: 21px;
-  height: 21px;
-}
-
-.settings-home-intro {
-  margin: 14px 0 28px;
-  color: #bdbdbd;
-  font-size: 14px;
-  line-height: 1.55;
-}
-
 .settings-home-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 27px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.settings-home-group {
+  min-width: 0;
 }
 
 .settings-home-group h2 {
-  margin: 0 0 11px 2px;
-  color: #f5f5f5;
-  font-size: 17px;
+  margin: 0 0 10px 2px;
+  color: #202123;
+  font-size: 16px;
   font-weight: 600;
+}
+
+.dark .settings-home-group h2 {
+  color: #f5f5f5;
 }
 
 .settings-home-card {
   overflow: hidden;
-  border-radius: 22px;
-  background: #3f3f3f;
+  border: 1px solid #dedede;
+  border-radius: 12px;
+  background: #fff;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.dark .settings-home-card {
+  border-color: #333;
+  background: #171717;
 }
 
 .settings-home-row {
   display: flex;
-  min-height: 72px;
+  min-height: 64px;
   align-items: center;
-  gap: 14px;
-  border-bottom: 1px solid #555;
-  color: #fff;
-  padding: 12px 16px;
+  gap: 12px;
+  border-bottom: 1px solid #ededed;
+  color: #202123;
+  padding: 11px 14px;
   text-decoration: none;
   transition: background-color 150ms ease;
 }
 
+.dark .settings-home-row {
+  border-color: #303030;
+  color: #f5f5f5;
+}
+
 .settings-home-row:hover {
-  background: #484848;
+  background: #f5f5f5;
+}
+
+.settings-home-row:active {
+  background: #ededed;
+}
+
+.dark .settings-home-row:hover {
+  background: #202020;
+}
+
+.dark .settings-home-row:active {
+  background: #282828;
 }
 
 .settings-home-row-last {
@@ -102,11 +76,16 @@
 }
 
 .settings-home-icon {
-  width: 21px;
-  height: 21px;
-  flex: 0 0 21px;
-  color: #d0c4ff;
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  color: #555;
   stroke-width: 1.8;
+}
+
+.dark .settings-home-icon {
+  color: #ddd;
 }
 
 .settings-home-row-copy {
@@ -118,48 +97,43 @@
 }
 
 .settings-home-row-title {
-  color: #fff;
+  color: inherit;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.35;
 }
 
 .settings-home-row-description {
-  color: #c2c2c2;
+  color: #6b6b6b;
   font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
+.dark .settings-home-row-description {
+  color: #aaa;
+}
+
 .settings-home-chevron {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-  color: #c2c2c2;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  color: #888;
 }
 
-.settings-home :focus-visible {
-  outline: 2px solid #c4b5fd;
-  outline-offset: 3px;
+.dark .settings-home-chevron {
+  color: #aaa;
 }
 
-@media (min-width: 768px) {
-  .settings-home-content {
-    width: min(calc(100% - 64px), 680px);
-  }
-
-  .settings-home-intro {
-    margin-top: 18px;
-    margin-bottom: 34px;
-  }
-
+@media (min-width: 640px) {
   .settings-home-groups {
-    gap: 32px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .settings-home-back,
+  .settings-home-card,
   .settings-home-row {
     transition: none;
   }

@@ -25,6 +25,10 @@ type AssignedTask = {
   } | null;
 };
 
+type AssignedTasksPageProps = {
+  onClose?: () => void;
+};
+
 function isEditable(status: string) {
   return ['assigned', 'opened', 'in_progress', 'returned'].includes(status);
 }
@@ -33,7 +37,7 @@ function isOverdue(task: AssignedTask) {
   return isEditable(task.status) && Boolean(task.task?.due_at) && new Date(task.task?.due_at || '').getTime() < Date.now();
 }
 
-export default function AssignedTasksPage() {
+export default function AssignedTasksPage({ onClose }: AssignedTasksPageProps) {
   const [tasks, setTasks] = useState<AssignedTask[]>([]);
   const [selectedTask, setSelectedTask] = useState<AssignedTask | null>(null);
   const [answer, setAnswer] = useState('');
@@ -125,11 +129,46 @@ export default function AssignedTasksPage() {
   };
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="fm-teacher-tracker min-h-screen bg-[#0d0d0d] text-white">
+      <style>{`
+        .fm-teacher-tracker .bg-background { background-color: #0d0d0d; }
+        .fm-teacher-tracker .bg-card { background-color: #171717; }
+        .fm-teacher-tracker .text-muted-foreground { color: rgb(255 255 255 / 55%); }
+        .fm-teacher-tracker .border { border-color: rgb(255 255 255 / 10%); }
+        .fm-teacher-tracker button { color: inherit; }
+        .fm-teacher-tracker [class~="bg-muted/30"],
+        .fm-teacher-tracker [class~="bg-muted/40"] { background-color: rgb(255 255 255 / 5%); }
+        .fm-teacher-tracker button[class~="bg-primary"] {
+          background-color: #fff;
+          color: #222;
+        }
+        .fm-teacher-tracker button[class~="bg-primary"]:hover { background-color: #e8e8e7; }
+        .fm-teacher-tracker button[class~="bg-destructive"] { color: #fff; }
+        .fm-teacher-tracker button[class~="bg-secondary"] { background-color: #292929; }
+        .fm-teacher-tracker button[class~="bg-background"] {
+          border-color: rgb(255 255 255 / 14%);
+          background-color: #1a1a1a;
+          color: #fff;
+        }
+        .fm-teacher-tracker button[class~="bg-background"]:hover { background-color: #292929; }
+        .fm-teacher-tracker input:not([type="checkbox"]):not([type="radio"]),
+        .fm-teacher-tracker textarea,
+        .fm-teacher-tracker select {
+          border-color: rgb(255 255 255 / 14%);
+          background-color: #171717;
+          color: #fff;
+        }
+        .fm-teacher-tracker input::placeholder,
+        .fm-teacher-tracker textarea::placeholder { color: rgb(255 255 255 / 42%); }
+      `}</style>
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <Button asChild size="sm" variant="ghost" className="-ml-2 mb-2"><Link to="/ai/job-assistant"><ArrowLeft className="mr-2 h-4 w-4" />FaceMeX workspace</Link></Button>
+            {onClose ? (
+              <Button type="button" size="sm" variant="ghost" className="-ml-2 mb-2" onClick={onClose}><ArrowLeft className="mr-2 h-4 w-4" />FaceMeX workspace</Button>
+            ) : (
+              <Button asChild size="sm" variant="ghost" className="-ml-2 mb-2"><Link to="/ai/job-assistant"><ArrowLeft className="mr-2 h-4 w-4" />FaceMeX workspace</Link></Button>
+            )}
             <h1 className="text-2xl font-semibold">Assigned tasks</h1>
             <p className="mt-1 text-sm text-muted-foreground">{pendingCount} task{pendingCount === 1 ? '' : 's'} to work on</p>
           </div>

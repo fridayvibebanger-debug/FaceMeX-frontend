@@ -6,6 +6,7 @@ import { useUserStore } from '@/store/userStore';
 
 type PlanKey = 'plus' | 'pro';
 type UserPlan = 'free' | 'plus' | 'pro';
+type TeacherPlanKey = 'teacher_30_learners' | 'teacher_50_learners';
 
 type FeatureRow = {
   key: string;
@@ -30,20 +31,33 @@ const FACEMEX_PLANS: Record<PlanKey, { name: string; amountZar: number; descript
   },
 };
 
+const TEACHER_PLANS: Record<TeacherPlanKey, { name: string; amountZar: number; description: string }> = {
+  teacher_30_learners: {
+    name: 'Teachers Plan · 30 learners',
+    amountZar: 899,
+    description: 'One teacher account with admin access for 30 learners.',
+  },
+  teacher_50_learners: {
+    name: 'Teachers Plan · 50 learners',
+    amountZar: 1899,
+    description: 'One teacher account with admin access for 50 learners.',
+  },
+};
+
 const PLUS_FEATURES: FeatureRow[] = [
   { key: 'limitedAiUsage', label: 'Limited AI Usage', free: false, plus: true, pro: true },
   { key: 'jobSearch', label: 'AI Job Search', free: false, plus: true, pro: true },
   { key: 'cvDocuments', label: 'CV & Documents (Limited AI Usage)', free: false, plus: true, pro: true },
-  { key: 'imageDocumentAnalysis', label: 'Images & Documents Analysis (Limited Usage)', free: false, plus: true, pro: true },
-  { key: 'everythingPlusUnlimited', label: 'Everything in Plus — Unlimited', free: false, plus: true, pro: true },
+  { key: 'imagesDocumentsAnalysis', label: 'Images & Documents Analysis (Limited Usage)', free: false, plus: true, pro: true },
+  { key: 'watch', label: 'FaceMeX Watch', free: false, plus: true, pro: true },
 ];
 
 const PRO_FEATURES: FeatureRow[] = [
   { key: 'advancedWorkspace', label: 'Advanced AI Workspace', free: false, plus: false, pro: true },
-  { key: 'personalizedJobAssistant', label: 'Personalised Job Opportunities', free: false, plus: false, pro: true },
+  { key: 'personalizedJobOpportunities', label: 'Personalised Job Opportunities', free: false, plus: false, pro: true },
   { key: 'schedule', label: 'Schedule', free: false, plus: false, pro: true },
   { key: 'automatedSearch', label: 'Automated Job Opportunity Search', free: false, plus: false, pro: true },
-  { key: 'earlyAccess', label: 'Early Access to New Features', free: false, plus: false, pro: true },
+  { key: 'everythingPlusUnlimited', label: 'Everything in Plus Unlimited', free: false, plus: false, pro: true },
 ];
 
 function normalizePlan(value?: string | null): UserPlan {
@@ -89,11 +103,13 @@ export function hasFeatureAccess(feature: string, userPlan?: string | null): boo
 export default function FacemexPlusPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { tier, loadMe } = useUserStore();
+  const { tier, loadMe, activateTeacherPlan } = useUserStore();
   const userPlan = normalizePlan(tier);
   const [processingPlan, setProcessingPlan] = useState<PlanKey | null>(null);
+  const [processingTeacherPlan, setProcessingTeacherPlan] = useState<TeacherPlanKey | null>(null);
   const [refreshingEntitlement, setRefreshingEntitlement] = useState(false);
   const [subscriptionNotice, setSubscriptionNotice] = useState<string | null>(null);
+  const isTeacherAudience = new URLSearchParams(location.search).get('audience') === 'teachers';
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -104,6 +120,28 @@ export default function FacemexPlusPage() {
     }
 
     if (params.get('checkout') !== 'success') return;
+
+    if (isTeacherAudience) {
+      const paidPlan = params.get('plan');
+      if (paidPlan === 'teacher_30_learners' || paidPlan === 'teacher_50_learners') {
+        let cancelled = false;
+        setRefreshingEntitlement(true);
+        void activateTeacherPlan(paidPlan)
+          .then(() => {
+            if (!cancelled) navigate('/ai/job-assistant?workspace=tracker');
+          })
+          .catch((error) => {
+            console.error(error);
+            if (!cancelled) setSubscriptionNotice('Payment was received, but plan access could not be refreshed. Please use Restore subscription.');
+          })
+          .finally(() => {
+            if (!cancelled) setRefreshingEntitlement(false);
+          });
+        return () => {
+          cancelled = true;
+        };
+      }
+    }
 
     let cancelled = false;
     setRefreshingEntitlement(true);
@@ -125,7 +163,7 @@ export default function FacemexPlusPage() {
     return () => {
       cancelled = true;
     };
-  }, [loadMe, location.search]);
+  }, [activateTeacherPlan, isTeacherAudience, loadMe, location.search, navigate]);
 
   const startCheckout = async (plan: PlanKey) => {
     setProcessingPlan(plan);
@@ -148,6 +186,91 @@ export default function FacemexPlusPage() {
       setProcessingPlan(null);
     }
   };
+
+  const startTeacherCheckout = async (plan: TeacherPlanKey) => {
+    setProcessingTeacherPlan(plan);
+    setSubscriptionNotice(null);
+    try {
+      const session = await createYocoCheckoutSession({
+        amountZar: TEACHER_PLANS[plan].amountZar,
+        currency: 'ZAR',
+        successUrl: `${window.location.origin}/facemex-plus?audience=teachers&checkout=success&plan=${plan}`,
+        cancelUrl: `${window.location.origin}/facemex-plus?audience=teachers&checkout=cancel`,
+        metadata: { plan, source: 'teacher_workspace', billingPeriod: 'monthly' },
+        externalId: `${plan}-${Date.now()}`,
+      });
+      const checkoutTarget = `/facemex-plus?checkout=redirect&redirectUrl=${encodeURIComponent(session.redirectUrl)}`;
+      window.location.assign(checkoutTarget);
+    } catch (error) {
+      console.error('FaceMeX could not start teacher subscription checkout', error);
+      setSubscriptionNotice('Teacher plan checkout is temporarily unavailable. Please try again in a moment.');
+    } finally {
+      setProcessingTeacherPlan(null);
+    }
+  };
+
+  if (isTeacherAudience) {
+    return (
+      <div className="min-h-screen bg-[#f7f7f8] text-[#202123] transition-colors dark:bg-[#0d0d0d] dark:text-[#f5f5f5]">
+        <div className="mx-auto w-full max-w-[1120px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8 lg:pt-10">
+          <header className="mb-6 flex items-start justify-between gap-3 border-b border-[#e5e5e5] pb-4 dark:border-[#333] sm:mb-9 sm:items-center sm:pb-5">
+            <div>
+              <p className="text-xs font-medium text-[#6b6b6b] dark:text-[#aaa] sm:text-sm">FaceMeX Teacher Workspace</p>
+              <h1 className="mt-1 text-[22px] font-semibold leading-7 sm:text-[26px] sm:leading-8">Choose a teacher plan</h1>
+              <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">Plans are shown here because you selected Teacher mode.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/ai/job-assistant')}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:gap-2 sm:px-3 sm:text-sm"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">Back to chat</span>
+              <span className="sm:hidden">Back</span>
+            </button>
+          </header>
+
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5">
+            {(Object.keys(TEACHER_PLANS) as TeacherPlanKey[]).map((plan) => {
+              const details = TEACHER_PLANS[plan];
+              return (
+                <section key={plan} className="flex min-h-[230px] flex-col rounded-xl border border-[#dedede] bg-white p-4 dark:border-[#333] dark:bg-[#171717] sm:p-6">
+                  <h2 className="text-lg font-semibold sm:text-xl">{details.name}</h2>
+                  <p className="mt-2 min-h-10 text-sm text-[#6b6b6b] dark:text-[#aaa]">{details.description}</p>
+                  <div className="my-5 flex items-baseline gap-2">
+                    <span className="text-[30px] font-semibold leading-none sm:text-[34px]">R{details.amountZar}</span>
+                    <span className="text-sm text-[#6b6b6b] dark:text-[#aaa]">/ month</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void startTeacherCheckout(plan)}
+                    disabled={processingTeacherPlan !== null}
+                    className="mt-auto inline-flex h-10 w-full items-center justify-center rounded-lg bg-[#202123] px-4 text-sm font-medium text-white transition hover:bg-[#343538] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-[#202123] dark:hover:bg-[#e5e5e5]"
+                  >
+                    {processingTeacherPlan === plan ? 'Opening checkout…' : 'Subscribe'}
+                  </button>
+                </section>
+              );
+            })}
+            <section className="flex min-h-[230px] flex-col rounded-xl border border-[#dedede] bg-white p-4 dark:border-[#333] dark:bg-[#171717] sm:p-6">
+              <h2 className="text-lg font-semibold sm:text-xl">Custom</h2>
+              <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">For more than 50 learners or institution-wide needs.</p>
+              <button
+                type="button"
+                onClick={() => window.location.assign('https://wa.me/27721574855?text=' + encodeURIComponent('Hello, I would like a custom FaceMeX Teachers Plan for my educational institution.'))}
+                className="mt-auto inline-flex h-10 w-full items-center justify-center rounded-lg border border-[#d6d6d6] bg-white px-4 text-sm font-medium text-[#202123] transition hover:bg-[#f5f5f5] dark:border-[#444] dark:bg-[#202020] dark:text-white dark:hover:bg-[#282828]"
+              >
+                Contact us on WhatsApp
+              </button>
+            </section>
+          </div>
+          <p className="mt-5 text-sm text-[#666] dark:text-[#aaa]" role="status" aria-live="polite">
+            {subscriptionNotice || (refreshingEntitlement ? 'Refreshing your plan access…' : '')}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const handleRestoreSubscription = async () => {
     try {

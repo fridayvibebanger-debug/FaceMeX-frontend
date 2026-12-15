@@ -1,81 +1,92 @@
-﻿import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { initializeAnalytics, trackAppOpen, trackEvent } from '@/lib/analytics';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
+import { LockKeyhole } from 'lucide-react';
+import {
+  hasAnalyticsConsentChoice,
+  initializeAnalytics,
+  setAnalyticsConsent,
+  trackAppOpen,
+  trackEvent,
+} from '@/lib/analytics';
+import {
+  FACEMEX_EMAIL_ASSISTANT_AVAILABLE,
+} from '@/lib/featureAvailability';
+import { isSupabaseConfigured } from '@/lib/supabaseClient';
 
 import { useAuthStore } from './store/authStore';
 
 import AuthPage from './components/auth/AuthPage';
-import AdminAnalyticsPage from './pages/AdminAnalyticsPage';
-import EmotionAIPage from './pages/EmotionAIPage';
-import MEXA from "./components/MEXA";
-import MEXAUpgrade from "./pages/MEXAUpgrade";
-import FacemexPlusPage from './pages/FacemexPlusPage';
-import FeedPage from './pages/FeedPage';
-import WatchPage from './pages/WatchPage';
-import ProfilePage from './pages/ProfilePage';
-import ResetPasswordPage from '@/pages/ResetPasswordPage';
-import MessagesPage from './pages/MessagesPage';
-import VirtualWorldsPage from './pages/VirtualWorldsPage';
-import WorldPage from './pages/WorldPage';
-import BoothPage from './pages/BoothPage';
-import StagePage from './pages/StagePage';
-import CommunitiesPage from './pages/CommunitiesPage';
-import CirclePage from './pages/CirclePage';
-import ContentSharePage from './pages/ContentSharePage';
-import EventsPage from './pages/EventsPage';
-import PremiumMarketplacePage from './pages/PremiumMarketplacePage';
-import MediaShopPage from './pages/MediaShopPage';
-import SubscriptionsPage from './pages/SubscriptionsPage';
-import MentalHealthPage from './pages/MentalHealthPage';
-import EmpowermentToolsPage from './pages/EmpowermentToolsPage';
-import StoriesPage from './pages/StoriesPage';
-import JobsPage from './pages/JobsPage';
-import ProfessionalGroupsPage from './pages/ProfessionalGroupsPage';
-import ProGroupDetailPage from './pages/ProGroupDetailPage';
-import SavedPostsPage from './pages/SavedPostsPage';
-import AIResumePage from './pages/AIResumePage';
-import AIJobAssistantPage from './pages/AIJobAssistantPage';
-import TeacherTrackerPage from './pages/TeacherTrackerPage';
-import AssignedTasksPage from './pages/AssignedTasksPage';
+const AdminAnalyticsPage = lazy(() => import('./pages/AdminAnalyticsPage'));
+const EmotionAIPage = lazy(() => import('./pages/EmotionAIPage'));
+const MEXA = lazy(() => import('./components/MEXA'));
+const MEXAUpgrade = lazy(() => import('./pages/MEXAUpgrade'));
+const FacemexPlusPage = lazy(() => import('./pages/FacemexPlusPage'));
+const FeedPage = lazy(() => import('./pages/FeedPage'));
+const WatchPage = lazy(() => import('./pages/WatchPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
+const MessagesPage = lazy(() => import('./pages/MessagesPage'));
+const VirtualWorldsPage = lazy(() => import('./pages/VirtualWorldsPage'));
+const WorldPage = lazy(() => import('./pages/WorldPage'));
+const BoothPage = lazy(() => import('./pages/BoothPage'));
+const StagePage = lazy(() => import('./pages/StagePage'));
+const CommunitiesPage = lazy(() => import('./pages/CommunitiesPage'));
+const CirclePage = lazy(() => import('./pages/CirclePage'));
+const ContentSharePage = lazy(() => import('./pages/ContentSharePage'));
+const EventsPage = lazy(() => import('./pages/EventsPage'));
+const PremiumMarketplacePage = lazy(() => import('./pages/PremiumMarketplacePage'));
+const MediaShopPage = lazy(() => import('./pages/MediaShopPage'));
+const SubscriptionsPage = lazy(() => import('./pages/SubscriptionsPage'));
+const MentalHealthPage = lazy(() => import('./pages/MentalHealthPage'));
+const EmpowermentToolsPage = lazy(() => import('./pages/EmpowermentToolsPage'));
+const StoriesPage = lazy(() => import('./pages/StoriesPage'));
+const JobsPage = lazy(() => import('./pages/JobsPage'));
+const ProfessionalGroupsPage = lazy(() => import('./pages/ProfessionalGroupsPage'));
+const ProGroupDetailPage = lazy(() => import('./pages/ProGroupDetailPage'));
+const SavedPostsPage = lazy(() => import('./pages/SavedPostsPage'));
+const AIResumePage = lazy(() => import('./pages/AIResumePage'));
+const AIJobAssistantPage = lazy(() => import('./pages/AIJobAssistantPage'));
+const PDFChatPage = lazy(() => import('./pages/PDFChatPage'));
+const CareerGuidancePage = lazy(() => import('./pages/CareerGuidancePage'));
+const EmailAssistantPage = lazy(() => import('./pages/EmailAssistantPage'));
 import FaceMeXSettingsSync from './components/facemex-settings/FaceMeXSettingsSync';
-import AccountSettingsPage from './pages/AccountSettingsPage';
-import PersonalizationSettingsPage from './pages/PersonalizationSettingsPage';
-import DataControlsPage from './pages/DataControlsPage';
-import PrivacyCenterPage from './pages/PrivacyCenterPage';
-import PrivacyCenterDetailPage from './pages/PrivacyCenterDetailPage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
-import PrivacyGuidePage from './pages/PrivacyGuidePage';
-import SettingsHomePage from './features/settings/pages/SettingsHomePage';
-import SettingsCategoryPage from './features/settings/pages/SettingsCategoryPage';
-import PricingPage from './pages/PricingPage';
+const AccountSettingsPage = lazy(() => import('./pages/AccountSettingsPage'));
+const PersonalizationSettingsPage = lazy(() => import('./pages/PersonalizationSettingsPage'));
+const DataControlsPage = lazy(() => import('./pages/DataControlsPage'));
+const PrivacyCenterPage = lazy(() => import('./pages/PrivacyCenterPage'));
+const PrivacyCenterDetailPage = lazy(() => import('./pages/PrivacyCenterDetailPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const PrivacyGuidePage = lazy(() => import('./pages/PrivacyGuidePage'));
+const SettingsHomePage = lazy(() => import('./features/settings/pages/SettingsHomePage'));
+const SettingsCategoryPage = lazy(() => import('./features/settings/pages/SettingsCategoryPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
 import TierGate from './components/auth/TierGate';
-import PRDPage from './pages/PRDPage';
-import AdsDraftsPage from './pages/AdsDraftsPage';
-import WorldManagePage from './pages/WorldManagePage';
-import WorldEventsPage from './pages/WorldEventsPage';
-import WorldEventDetailPage from './pages/WorldEventDetailPage';
-import TrustDashboard from './pages/TrustDashboard';
-import TermsOfService from './pages/policies/TermsOfService';
-import EthicsPolicy from './pages/policies/EthicsPolicy';
-import ScreenshotPolicy from './pages/policies/ScreenshotPolicy';
-import CommunityRules from './pages/policies/CommunityRules';
-import RecruiterPortalPage from './pages/RecruiterPortalPage';
-import TestAI from './pages/TestAI';
+const PRDPage = lazy(() => import('./pages/PRDPage'));
+const AdsDraftsPage = lazy(() => import('./pages/AdsDraftsPage'));
+const WorldManagePage = lazy(() => import('./pages/WorldManagePage'));
+const WorldEventsPage = lazy(() => import('./pages/WorldEventsPage'));
+const WorldEventDetailPage = lazy(() => import('./pages/WorldEventDetailPage'));
+const TrustDashboard = lazy(() => import('./pages/TrustDashboard'));
+const TermsOfService = lazy(() => import('./pages/policies/TermsOfService'));
+const EthicsPolicy = lazy(() => import('./pages/policies/EthicsPolicy'));
+const ScreenshotPolicy = lazy(() => import('./pages/policies/ScreenshotPolicy'));
+const CommunityRules = lazy(() => import('./pages/policies/CommunityRules'));
+const RecruiterPortalPage = lazy(() => import('./pages/RecruiterPortalPage'));
+const TestAI = lazy(() => import('./pages/TestAI'));
 import TierSync from '@/components/auth/TierSync';
 import LiveNotificationListener from '@/components/LiveNotificationListener';
 import GlobalCallListener from '@/components/calls/GlobalCallListener';
-import AiUtilsTest from './pages/AiUtilsTest';
-import CareerAIPage from './pages/CareerAIPage';
-import PublicSeoPage, { isPublicSeoPath } from './pages/PublicSeoPage';
-import { getSeoMetadata, SEO_SITE_ORIGIN } from './lib/seo';
-import { getAuthenticatedReturnTo } from './lib/authReturnTo';
-
+import { getAuthenticatedReturnTo } from '@/lib/authReturnTo';
+const AiUtilsTest = lazy(() => import('./pages/AiUtilsTest'));
+const CareerAIPage = lazy(() => import('./pages/CareerAIPage'));
+const PublicSeoPage = lazy(() => import('./pages/PublicSeoPage'));
+import { getSeoMetadata, isPublicSeoPath, SEO_SITE_ORIGIN } from './lib/seo';
 const PracticalLabLibrary = lazy(() => import('./pages/PracticalLabLibrary'));
-import NotificationsPage from './pages/NotificationsPage';
-import ConnectPage from './pages/ConnectPage';
-import CallPage from './pages/CallPage';
-import EnterpriseHomePage from './enterprise/pages/EnterpriseHomePage';
-import DepartmentDetailPage from './enterprise/pages/DepartmentDetailPage';
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const ConnectPage = lazy(() => import('./pages/ConnectPage'));
+const CallPage = lazy(() => import('./pages/CallPage'));
+const EnterpriseHomePage = lazy(() => import('./enterprise/pages/EnterpriseHomePage'));
+const DepartmentDetailPage = lazy(() => import('./enterprise/pages/DepartmentDetailPage'));
 
 const DEFAULT_AUTHENTICATED_ROUTE = '/ai/job-assistant';
 
@@ -99,15 +110,58 @@ function PublicAuthRoute() {
     return <AuthPage />;
   }
 
-  return isAuthenticated ? <Navigate to={getAuthenticatedReturnTo(location.search)} replace /> : <AuthPage />;
+  return isAuthenticated
+    ? <Navigate to={getAuthenticatedReturnTo(location.search)} replace />
+    : <AuthPage />;
+}
+
+function WorkspaceFeatureRedirect({ panel }: { panel: 'tracker' | 'assigned-tasks' }) {
+  const location = useLocation();
+  const query = new URLSearchParams(location.search);
+  query.set('workspace', panel);
+  return <Navigate to={`/ai/job-assistant?${query.toString()}`} replace />;
 }
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuthStore();
   const location = useLocation();
+  const { isAuthenticated, isInitialized } = useAuthStore();
+  const returnTo = `${location.pathname}${location.search}${location.hash}`;
+  const isLocalWorkspacePreview =
+    import.meta.env.DEV &&
+    [DEFAULT_AUTHENTICATED_ROUTE, '/ai/pdf-chat', '/tracker', '/assigned-tasks'].includes(location.pathname) &&
+    new URLSearchParams(location.search).get('preview') === '1';
 
-  const returnTo = `${location.pathname}${location.search}`;
-  return isAuthenticated ? <>{children}</> : <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />;
+  if (isLocalWorkspacePreview) {
+    return <>{children}</>;
+  }
+
+  if (!isInitialized && !isAuthenticated) {
+    return <AuthPage />;
+  }
+
+  return isAuthenticated
+    ? <>{children}</>
+    : <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />;
+}
+
+function ComingSoonPage({ feature }: { feature: string }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-[#0d0d0d] p-6 text-white">
+      <section className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-center">
+        <LockKeyhole className="mx-auto h-8 w-8 text-white/55" aria-hidden="true" />
+        <h1 className="mt-4 text-xl font-semibold">{feature} is coming soon</h1>
+        <p className="mt-2 text-sm leading-6 text-white/60">
+          We’re working on it and hope to have it ready soon.
+        </p>
+        <Link
+          to="/ai/job-assistant"
+          className="mt-5 inline-flex min-h-10 items-center justify-center rounded-full bg-white px-4 text-sm font-medium text-black hover:bg-white/90"
+        >
+          Return to FaceMeX
+        </Link>
+      </section>
+    </main>
+  );
 }
 
 function AppAnalyticsTracker() {
@@ -123,6 +177,7 @@ function AppAnalyticsTracker() {
   const trackCurrentPage = () => {
     const featureByRoute: Array<[RegExp, string]> = [
       [/^\/ai\/job-assistant/, 'ai_workspace'],
+      [/^\/email-assistant/, 'email_assistant'],
       [/^\/documents?/, 'documents'],
       [/^\/ai\/resume/, 'cv_tools'],
       [/^\/ai\/interview/, 'interview_prep'],
@@ -130,7 +185,6 @@ function AppAnalyticsTracker() {
       [/^\/jobs?/, 'job_search'],
       [/^\/projects/, 'projects'],
       [/^\/screen-share/, 'screen_sharing'],
-      [/^\/tracker/, 'teacher_tracker'],
       [/^\/ai\/settings/, 'settings'],
     ];
     const feature = featureByRoute.find(([pattern]) => pattern.test(location.pathname))?.[1] || 'workspace';
@@ -172,14 +226,76 @@ function AnalyticsBootstrap() {
   return null;
 }
 
+function AnalyticsConsentNotice() {
+  const { isAuthenticated, isInitialized } = useAuthStore();
+  const [visible, setVisible] = useState(false);
+  const [storageError, setStorageError] = useState(false);
+
+  useEffect(() => {
+    setVisible(isInitialized && isAuthenticated && !hasAnalyticsConsentChoice());
+  }, [isInitialized, isAuthenticated]);
+
+  if (!visible) return null;
+
+  const chooseConsent = (consent: 'granted' | 'denied') => {
+    if (!setAnalyticsConsent(consent)) {
+      setStorageError(true);
+      return;
+    }
+    setStorageError(false);
+    setVisible(false);
+  };
+
+  return (
+    <aside
+      role="region"
+      aria-label="Product analytics preference"
+      className="fixed inset-x-3 bottom-3 z-[110] mx-auto max-w-2xl rounded-xl border border-slate-300 bg-white p-4 text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#1d1d1d] dark:text-white sm:inset-x-5 sm:bottom-5"
+    >
+      <h2 className="text-sm font-semibold">Help improve FaceMeX?</h2>
+      <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-white/70">
+        If you agree, FaceMeX will record signed-in feature usage, page, device category, and your account identifier to understand reliability and usage. Your prompts, messages, and uploaded content are not included. You can change this choice in Data controls.
+      </p>
+      {storageError && (
+        <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">
+          Your preference couldn’t be saved in this browser. Check your browser’s storage settings and try again.
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => chooseConsent('granted')}
+          className="min-h-9 rounded-lg bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+        >
+          Allow analytics
+        </button>
+        <button
+          type="button"
+          onClick={() => chooseConsent('denied')}
+          className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+        >
+          Decline
+        </button>
+        <Link
+          to="/ai/settings/data-controls"
+          className="ml-auto min-h-9 content-center px-2 text-xs text-slate-600 underline underline-offset-2 dark:text-white/70"
+        >
+          Data controls
+        </Link>
+      </div>
+    </aside>
+  );
+}
+
 function PageSeoMetadata() {
   const location = useLocation();
 
   useEffect(() => {
-    const { title, description, canonical, indexable } = getSeoMetadata(location.pathname);
-    const finalTitle = location.pathname === '/ai/job-assistant'
+    const pagePath = location.pathname.replace(/\/+$/, '') || '/';
+    const { title, description, canonical, indexable } = getSeoMetadata(pagePath);
+    const finalTitle = pagePath === '/ai/job-assistant'
       ? 'FaceMeX AI Workspace'
-      : location.pathname.startsWith('/projects/')
+      : pagePath.startsWith('/projects/')
         ? 'FaceMeX Project Workspace'
         : title;
     const finalDescription = description;
@@ -200,7 +316,7 @@ function PageSeoMetadata() {
     setMeta('meta[name="robots"]', 'name', 'robots', shouldIndex ? 'index, follow' : 'noindex, follow');
     setMeta('meta[property="og:title"]', 'property', 'og:title', finalTitle);
     setMeta('meta[property="og:description"]', 'property', 'og:description', finalDescription);
-    setMeta('meta[property="og:type"]', 'property', 'og:type', location.pathname.startsWith('/resources/') ? 'article' : 'website');
+    setMeta('meta[property="og:type"]', 'property', 'og:type', pagePath.startsWith('/resources/') ? 'article' : 'website');
     setMeta('meta[property="og:site_name"]', 'property', 'og:site_name', 'FaceMeX');
     setMeta('meta[property="og:image"]', 'property', 'og:image', `${SEO_SITE_ORIGIN}/facemex-logo.png`);
     setMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', 'FaceMeX');
@@ -247,7 +363,9 @@ function App() {
       <LiveNotificationListener />
       <GlobalCallListener />
       <AppAnalyticsTracker />
+      <AnalyticsConsentNotice />
 
+      <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#0b0b0b] text-sm text-white/60">Loading FaceMeX…</div>}>
       <Routes>
         <Route path="/" element={<PublicHomeRoute />} />
         <Route path="/login" element={<PublicAuthRoute />} />
@@ -705,7 +823,7 @@ function App() {
           path="/tracker"
           element={
             <ProtectedRoute>
-              <TeacherTrackerPage />
+              <WorkspaceFeatureRedirect panel="tracker" />
             </ProtectedRoute>
           }
         />
@@ -714,7 +832,25 @@ function App() {
           path="/assigned-tasks"
           element={
             <ProtectedRoute>
-              <AssignedTasksPage />
+              <WorkspaceFeatureRedirect panel="assigned-tasks" />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/ai/pdf-chat"
+          element={
+            <ProtectedRoute>
+              <PDFChatPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/ai/career-guidance"
+          element={
+            <ProtectedRoute>
+              <CareerGuidancePage />
             </ProtectedRoute>
           }
         />
@@ -742,6 +878,17 @@ function App() {
           element={
             <ProtectedRoute>
               <EmpowermentToolsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/email-assistant"
+          element={
+            <ProtectedRoute>
+              {FACEMEX_EMAIL_ASSISTANT_AVAILABLE
+                ? <EmailAssistantPage />
+                : <ComingSoonPage feature="Email Assistant" />}
             </ProtectedRoute>
           }
         />
@@ -810,6 +957,7 @@ function App() {
 
         <Route path="*" element={<PublicSeoPage />} />
       </Routes>
+      </Suspense>
     </>
   );
 }

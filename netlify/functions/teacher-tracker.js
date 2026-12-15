@@ -158,7 +158,7 @@ async function requireTeacher(admin, userId) {
     throw new HttpError(403, 'teachers_plan_required', 'An active Teachers Plan is required to access learner data.');
   }
   return {
-    learnerLimit: plan === 'teacher_50_learners' ? 50 : plan === 'teacher_30_learners' ? 30 : 15,
+    learnerLimit: plan === 'teacher_50_learners' ? 50 : 30,
   };
 }
 
@@ -263,6 +263,28 @@ export function makeLearnerSummary(member, profile, evidence, assignments, now) 
     lastActivityAt: latestActivity ? new Date(latestActivity).toISOString() : null,
     inactive,
     status,
+  };
+}
+
+function emptyTeacherDashboard() {
+  return {
+    classroom: { id: '', name: 'My classroom', learner_limit: 0 },
+    overview: {
+      totalLearners: 0,
+      activeLearners: 0,
+      learnersNeedingSupport: 0,
+      learnersMakingProgress: 0,
+      pendingTasks: 0,
+      completedTasks: 0,
+      overdueTasks: 0,
+      suspiciousActivitiesAwaitingReview: 0,
+    },
+    learners: [],
+    tasks: [],
+    topics: [],
+    alerts: [],
+    invitations: [],
+    hasLearningEvidence: false,
   };
 }
 
@@ -958,7 +980,15 @@ export function createHandler({ readConfig = readTeacherTrackerConfig, createCli
         const result = await handleInvitationAction(body.action, body, user, admin, settings, null, null);
         return json(200, result);
       }
-      const teacher = await requireTeacher(admin, user.id);
+      let teacher;
+      try {
+        teacher = await requireTeacher(admin, user.id);
+      } catch (teacherError) {
+        if (body.action === 'dashboard' && teacherError?.code === 'teachers_plan_required') {
+          return json(200, emptyTeacherDashboard());
+        }
+        throw teacherError;
+      }
       const classroom = await ensureClassroom(admin, user.id, teacher.learnerLimit);
       if (body.action === 'dashboard') return json(200, await loadDashboard(admin, user.id, teacher.learnerLimit));
       const invitationResult = await handleInvitationAction(body.action, body, user, admin, settings, teacher, classroom);

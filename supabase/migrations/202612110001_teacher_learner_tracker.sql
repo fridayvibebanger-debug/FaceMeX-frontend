@@ -2,7 +2,7 @@ create table if not exists public.facemex_teacher_classrooms (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null unique references auth.users(id) on delete cascade,
   name text not null default 'My classroom' check (char_length(name) between 1 and 120),
-  learner_limit integer not null check (learner_limit in (15, 30, 50)),
+  learner_limit integer not null check (learner_limit in (30, 50)),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -189,7 +189,21 @@ as $$
     select 1
     from public.profiles p
     where p.id = auth.uid()
-      and p.tier in ('teacher', 'teacher_30_learners', 'teacher_50_learners')
+      and p.is_active is distinct from false
+      and p.subscription_plan in ('teacher_30_learners', 'teacher_50_learners')
+      and (
+        p.subscription_status in ('active', 'trialing', 'lifetime')
+        or (
+          p.subscription_status in ('canceled', 'cancelled', 'past_due')
+          and p.subscription_expires_at is not null
+          and p.subscription_expires_at > now()
+        )
+      )
+      and (
+        p.subscription_expires_at is null
+        or p.subscription_status = 'lifetime'
+        or p.subscription_expires_at > now()
+      )
   );
 $$;
 
