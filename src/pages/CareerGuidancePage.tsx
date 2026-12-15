@@ -18,6 +18,8 @@ import WorkspaceAnswer from '@/components/workspace-ai/WorkspaceAnswer';
 import { api } from '@/lib/api';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { requestWorkspaceFeatureAI, type WorkspaceFeatureMessage } from '@/lib/workspaceFeatureAI';
+import { useWorkspaceDailyAIQuota } from '@/hooks/useWorkspaceDailyAIQuota';
+import { useUserStore } from '@/store/userStore';
 import {
   ASSESSMENT_QUESTIONS,
   CAREER_CATEGORIES,
@@ -522,6 +524,9 @@ function ProfileField({
 }
 
 export default function CareerGuidancePage() {
+  const tier = useUserStore((state) => state.tier);
+  const teacherPlan = useUserStore((state) => state.teacherPlan);
+  const accountId = useUserStore((state) => state.id);
   const [view, setView] = useState<View>('discover');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [prompt, setPrompt] = useState('');
@@ -547,6 +552,12 @@ export default function CareerGuidancePage() {
   const [savedAt, setSavedAt] = useState('');
   const [newMilestone, setNewMilestone] = useState('');
   const messageEndRef = useRef<HTMLDivElement | null>(null);
+  const dailyQuota = useWorkspaceDailyAIQuota(
+    'career_guidance',
+    userId || accountId,
+    tier,
+    Boolean(teacherPlan)
+  );
 
   const careers = useMemo(() => {
     const query = careerQuery.trim().toLowerCase();
@@ -649,6 +660,15 @@ export default function CareerGuidancePage() {
     const text = value.trim();
     if (!text || busy) return;
     setView('discover');
+    const isLocalAssessmentStep =
+      assessmentIndex !== null &&
+      !assessmentPaused &&
+      assessmentIndex + 1 < ASSESSMENT_QUESTIONS.length;
+    if (!isLocalAssessmentStep && !dailyQuota.canUseAI) {
+      setError(dailyQuota.blockedMessage);
+      return;
+    }
+
     setBusy(true);
     setError('');
     setPrompt('');
@@ -693,6 +713,8 @@ export default function CareerGuidancePage() {
             },
           ],
         });
+        const usageSaveError = dailyQuota.recordUsage();
+        if (usageSaveError) setError(usageSaveError);
         setMessages((current) => [...current, {
           role: 'assistant',
           content: answer,
@@ -719,6 +741,8 @@ export default function CareerGuidancePage() {
         messages: history,
         task: 'workspace_assistant',
       });
+      const usageSaveError = dailyQuota.recordUsage();
+      if (usageSaveError) setError(usageSaveError);
       setMessages((current) => [
         ...current,
         { role: 'user', content: text },
@@ -1147,6 +1171,9 @@ export default function CareerGuidancePage() {
         </main>
 
         <footer className="z-30 shrink-0 border-t border-white/[0.06] bg-[#0d0d0d] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 sm:px-5 sm:pb-3 sm:pt-3 lg:border-t-0 lg:bg-transparent">
+          <p className="mx-auto mb-2 max-w-[640px] px-2 text-center text-[11px] text-white/40" role="status">
+            {dailyQuota.statusText}
+          </p>
           <UniversalComposer
             className="mx-auto w-full max-w-[640px]"
             value={prompt}
