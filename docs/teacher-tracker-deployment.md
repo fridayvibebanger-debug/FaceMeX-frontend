@@ -2,9 +2,9 @@
 
 ## Database
 
-Apply `supabase/migrations/202612110001_teacher_learner_tracker.sql` before deploying the frontend or Netlify Function. The migration creates the classroom, invitation, assignment, evidence, and integrity-review tables. It enables RLS, grants authenticated users read access only through ownership/membership policies, and leaves mutations to the server function using the service-role key.
+Apply `supabase/migrations/202612110001_teacher_learner_tracker.sql`, `supabase/migrations/202612130002_teacher_subscription_plans.sql`, and `supabase/migrations/202612150001_teacher_subscription_activation_security.sql` before deploying the frontend or Netlify Function. The migrations create the classroom, invitation, assignment, evidence, and integrity-review tables and add subscription fields. They enable RLS, grant authenticated users read access only through ownership/membership policies, and leave mutations to trusted server code using the service-role key.
 
-The migration expects the existing `profiles(id, tier, display_name, avatar_url)` table. Teacher entitlements are read from `profiles.tier`; supported values are `teacher`, `teacher_15_learners`, and `teacher_20_30_learners`. The billing system must set one of these values only after a Teachers Plan payment is verified, and must revoke or downgrade it when the subscription expires or is cancelled.
+The migrations expect the existing `profiles` table. Teacher entitlements use `subscription_plan`, `subscription_status`, `subscription_expires_at`, and `is_active`; supported plan values are `teacher_30_learners` and `teacher_50_learners`. The activation function is restricted to `service_role`; the trusted billing service must call it with the customer ID, verified plan, and verified expiry only after confirming payment, and revoke or downgrade the entitlement when the subscription expires or is cancelled. A browser redirect from checkout is not proof of payment.
 
 ## Netlify environment
 
@@ -23,4 +23,4 @@ For local Vite previews that use a real authenticated Teachers Plan account, Vit
 
 ## Billing integration required
 
-This checkout does not include the external Render/Yoco billing service. That service must provision and revoke the supported `profiles.tier` values after verified subscription events. The active repository has no Teachers Plan SKU, price, or checkout configuration, so purchase and cancellation flows must be added to that billing service before the plan can be sold and entitlement expiry can be verified end to end.
+The external Render/Yoco billing service must be updated to call the service-role-only activation function and revoke or downgrade plans after verified subscription events. The frontend checkout return alone cannot activate a plan.
