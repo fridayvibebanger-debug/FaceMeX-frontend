@@ -29,13 +29,15 @@ export const FACEMEX_SETTINGS_DEFAULTS: FaceMeXSettings = {
     emojiUsage: 'sometimes',
   },
   notifications: {
-    like: true,
-    comment: true,
-    follow: true,
-    message: true,
-    event: true,
-    circle: true,
-    endorsement: true,
+    like: false,
+    comment: false,
+    follow: false,
+    message: false,
+    event: false,
+    circle: false,
+    endorsement: false,
+    schedule: true,
+    career_guidance: true,
   },
   memory: {
     enabled: false,
@@ -72,13 +74,15 @@ function normalizeNotifications(value: unknown): FaceMeXNotificationSettings {
     ? value as Partial<FaceMeXNotificationSettings>
     : {};
   return {
-    like: raw.like !== false,
-    comment: raw.comment !== false,
-    follow: raw.follow !== false,
-    message: raw.message !== false,
-    event: raw.event !== false,
-    circle: raw.circle !== false,
-    endorsement: raw.endorsement !== false,
+    like: false,
+    comment: false,
+    follow: false,
+    message: false,
+    event: false,
+    circle: false,
+    endorsement: false,
+    schedule: raw.schedule !== false,
+    career_guidance: raw.career_guidance !== false,
   };
 }
 

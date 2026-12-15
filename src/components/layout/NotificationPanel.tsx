@@ -1,4 +1,4 @@
-import { Bell, Heart, MessageCircle, UserPlus, X } from 'lucide-react';
+import { Bell, BriefcaseBusiness, CalendarDays, Compass, Heart, MessageCircle, UserPlus, X } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -8,7 +8,7 @@ import { useNotificationStore } from '@/store/notificationStore';
 
 interface Notification {
   id: string;
-  type: 'like' | 'comment' | 'follow';
+  type: 'like' | 'comment' | 'follow' | 'message' | 'event' | 'circle' | 'endorsement' | 'schedule' | 'career_guidance';
   user: {
     name: string;
     avatar: string;
@@ -26,22 +26,51 @@ interface NotificationPanelProps {
 export default function NotificationPanel({ isOpen, onClose }: NotificationPanelProps) {
   const notifications = useNotificationStore((s) => s.notifications);
 
-  const getIcon = (type: string) => {
+  const normalizeType = (type: unknown): Notification['type'] => {
+    switch (type) {
+      case 'like':
+      case 'comment':
+      case 'follow':
+      case 'message':
+      case 'event':
+      case 'circle':
+      case 'endorsement':
+      case 'schedule':
+      case 'career_guidance':
+        return type;
+      case 'career-guidance':
+        return 'career_guidance';
+      default:
+        return 'message';
+    }
+  };
+
+  const getIcon = (type: Notification['type']) => {
     switch (type) {
       case 'like':
         return <Heart className="h-4 w-4 text-red-500" />;
       case 'comment':
+      case 'message':
         return <MessageCircle className="h-4 w-4 text-blue-500" />;
       case 'follow':
+        return <UserPlus className="h-4 w-4 text-green-500" />;
+      case 'schedule':
+      case 'event':
+        return <CalendarDays className="h-4 w-4 text-violet-500" />;
+      case 'career_guidance':
+        return <Compass className="h-4 w-4 text-emerald-500" />;
+      case 'endorsement':
+        return <BriefcaseBusiness className="h-4 w-4 text-amber-500" />;
+      case 'circle':
         return <UserPlus className="h-4 w-4 text-green-500" />;
       default:
         return <Bell className="h-4 w-4" />;
     }
   };
 
-  const view: Notification[] = (notifications || []).map((n: any) => ({
-    id: String(n.id || n._id || ''),
-    type: (n.type === 'like' || n.type === 'comment' || n.type === 'follow' ? n.type : 'follow') as Notification['type'],
+  const view: Notification[] = (notifications || []).map((n) => ({
+    id: String(n.id || ''),
+    type: normalizeType(n.type),
     user: {
       name: String(n.title || 'User'),
       avatar: String(n.avatar || ''),
