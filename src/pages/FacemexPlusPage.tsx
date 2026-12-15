@@ -31,34 +31,19 @@ const FACEMEX_PLANS: Record<PlanKey, { name: string; amountZar: number; descript
 };
 
 const PLUS_FEATURES: FeatureRow[] = [
-  { key: 'moreAiMessages', label: 'More AI messages', free: false, plus: true, pro: true },
-  { key: 'homework', label: 'AI homework & explanations', free: false, plus: true, pro: true },
-  { key: 'jobSearch', label: 'AI job search', free: false, plus: true, pro: true },
-  { key: 'jobVerification', label: 'Job verification', free: false, plus: true, pro: true },
-  { key: 'cvCoverLetter', label: 'CV & cover letter assistance', free: false, plus: true, pro: true },
-  { key: 'imageAnalysis', label: 'Image/document analysis', free: false, plus: true, pro: true },
-  { key: 'watch', label: 'FaceMeX Watch', free: false, plus: true, pro: true },
-  { key: 'careerAssistant', label: 'Career assistance', free: false, plus: true, pro: true },
-  { key: 'workspaceUsage', label: 'More AI workspace usage', free: false, plus: true, pro: true },
-  { key: 'priorityAccess', label: 'Priority AI access', free: false, plus: true, pro: true },
+  { key: 'limitedAiUsage', label: 'Limited AI Usage', free: false, plus: true, pro: true },
+  { key: 'jobSearch', label: 'AI Job Search', free: false, plus: true, pro: true },
+  { key: 'cvDocuments', label: 'CV & Documents (Limited AI Usage)', free: false, plus: true, pro: true },
+  { key: 'imageDocumentAnalysis', label: 'Images & Documents Analysis (Limited Usage)', free: false, plus: true, pro: true },
+  { key: 'everythingPlusUnlimited', label: 'Everything in Plus — Unlimited', free: false, plus: true, pro: true },
 ];
 
 const PRO_FEATURES: FeatureRow[] = [
-  { key: 'everythingPlus', label: 'Everything in Plus', free: false, plus: true, pro: true },
-  { key: 'advancedWorkspace', label: 'Advanced AI workspace', free: false, plus: false, pro: true },
-  { key: 'personalizedJobAssistant', label: 'Personalized job assistant', free: false, plus: false, pro: true },
-  { key: 'automatedSearch', label: 'Automated job opportunity search', free: false, plus: false, pro: true },
-  { key: 'opportunityAlerts', label: 'Personalized opportunity alerts', free: false, plus: false, pro: true },
-  { key: 'cvBuilder', label: 'Advanced CV builder', free: false, plus: false, pro: true },
-  { key: 'coverLetterBuilder', label: 'Advanced cover-letter builder', free: false, plus: false, pro: true },
-  { key: 'interviewPrep', label: 'Interview preparation', free: false, plus: false, pro: true },
-  { key: 'appSupport', label: 'Job application assistance', free: false, plus: false, pro: true },
-  { key: 'practicalLab', label: 'Practical Lab', free: false, plus: false, pro: true },
-  { key: 'jobTracker', label: 'Job Tracker', free: false, plus: false, pro: true },
+  { key: 'advancedWorkspace', label: 'Advanced AI Workspace', free: false, plus: false, pro: true },
+  { key: 'personalizedJobAssistant', label: 'Personalised Job Opportunities', free: false, plus: false, pro: true },
   { key: 'schedule', label: 'Schedule', free: false, plus: false, pro: true },
-  { key: 'screenShare', label: 'Screen Share', free: false, plus: false, pro: true },
-  { key: 'careerGrowth', label: 'Advanced career assistance', free: false, plus: false, pro: true },
-  { key: 'priorityProcessing', label: 'Priority processing', free: false, plus: false, pro: true },
+  { key: 'automatedSearch', label: 'Automated Job Opportunity Search', free: false, plus: false, pro: true },
+  { key: 'earlyAccess', label: 'Early Access to New Features', free: false, plus: false, pro: true },
 ];
 
 function normalizePlan(value?: string | null): UserPlan {

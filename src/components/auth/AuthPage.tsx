@@ -156,7 +156,12 @@ export default function AuthPage() {
       if (isLogin) {
         await login(cleanEmail, cleanPassword);
       } else {
-        await register(cleanName, cleanEmail, cleanPassword);
+        const returnTo = getAuthenticatedReturnTo(search);
+        const emailRedirectTo = new URL(
+          `/login?returnTo=${encodeURIComponent(returnTo)}`,
+          window.location.origin
+        ).toString();
+        await register(cleanName, cleanEmail, cleanPassword, emailRedirectTo);
       }
 
       /*

@@ -35,6 +35,8 @@ import ProGroupDetailPage from './pages/ProGroupDetailPage';
 import SavedPostsPage from './pages/SavedPostsPage';
 import AIResumePage from './pages/AIResumePage';
 import AIJobAssistantPage from './pages/AIJobAssistantPage';
+import TeacherTrackerPage from './pages/TeacherTrackerPage';
+import AssignedTasksPage from './pages/AssignedTasksPage';
 import FaceMeXSettingsSync from './components/facemex-settings/FaceMeXSettingsSync';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import PersonalizationSettingsPage from './pages/PersonalizationSettingsPage';
@@ -66,6 +68,7 @@ import AiUtilsTest from './pages/AiUtilsTest';
 import CareerAIPage from './pages/CareerAIPage';
 import PublicSeoPage, { isPublicSeoPath } from './pages/PublicSeoPage';
 import { getSeoMetadata, SEO_SITE_ORIGIN } from './lib/seo';
+import { getAuthenticatedReturnTo } from './lib/authReturnTo';
 
 const PracticalLabLibrary = lazy(() => import('./pages/PracticalLabLibrary'));
 import NotificationsPage from './pages/NotificationsPage';
@@ -90,22 +93,21 @@ function PublicSignupRoute() {
 
 function PublicAuthRoute() {
   const { isAuthenticated, isInitialized } = useAuthStore();
+  const location = useLocation();
 
   if (!isInitialized && !isAuthenticated) {
     return <AuthPage />;
   }
 
-  return isAuthenticated ? <Navigate to={DEFAULT_AUTHENTICATED_ROUTE} replace /> : <AuthPage />;
+  return isAuthenticated ? <Navigate to={getAuthenticatedReturnTo(location.search)} replace /> : <AuthPage />;
 }
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isInitialized } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
+  const location = useLocation();
 
-  if (!isInitialized && !isAuthenticated) {
-    return <AuthPage />;
-  }
-
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
+  const returnTo = `${location.pathname}${location.search}`;
+  return isAuthenticated ? <>{children}</> : <Navigate to={`/login?returnTo=${encodeURIComponent(returnTo)}`} replace />;
 }
 
 function AppAnalyticsTracker() {
@@ -128,6 +130,7 @@ function AppAnalyticsTracker() {
       [/^\/jobs?/, 'job_search'],
       [/^\/projects/, 'projects'],
       [/^\/screen-share/, 'screen_sharing'],
+      [/^\/tracker/, 'teacher_tracker'],
       [/^\/ai\/settings/, 'settings'],
     ];
     const feature = featureByRoute.find(([pattern]) => pattern.test(location.pathname))?.[1] || 'workspace';
@@ -694,6 +697,24 @@ function App() {
           element={
             <ProtectedRoute>
               <AIJobAssistantPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/tracker"
+          element={
+            <ProtectedRoute>
+              <TeacherTrackerPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/assigned-tasks"
+          element={
+            <ProtectedRoute>
+              <AssignedTasksPage />
             </ProtectedRoute>
           }
         />

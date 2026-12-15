@@ -45,6 +45,12 @@
   status = 200
   force = true
 
+[[redirects]]
+  from = "/api/teacher-tracker"
+  to = "/.netlify/functions/teacher-tracker"
+  status = 200
+  force = true
+
 # Serve generated route-specific HTML before the SPA fallback.
 [[redirects]]
   from = "/ai-for-students"

@@ -34,7 +34,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isInitialized: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, emailRedirectTo?: string) => Promise<void>;
   logout: () => Promise<void>;
   restoreSession: () => Promise<void>;
   updateProfile: (updates: Partial<User>) => void;
@@ -97,12 +97,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await useUserStore.getState().loadMe();
     } catch {}
   },
-  register: async (name: string, email: string, password: string) => {
+  register: async (name: string, email: string, password: string, emailRedirectOverride?: string) => {
     if (!isSupabaseConfigured) {
       throw new Error('supabase_not_configured');
     }
     const baseUrl = import.meta.env.BASE_URL || '/';
-    const emailRedirectTo = new URL(baseUrl, window.location.origin).toString();
+    const emailRedirectTo = emailRedirectOverride || new URL(baseUrl, window.location.origin).toString();
     const { data, error } = await supabase.auth.signUp({
       email,
       password,

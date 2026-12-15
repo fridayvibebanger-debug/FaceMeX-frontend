@@ -229,7 +229,7 @@ const savedCategoryLabels: Record<SavedCategory, string> = {
 
 const MAX_WORKSPACE_IMAGES = 4;
 const MAX_IMAGE_SIZE_MB = 12;
-
+const TEACHER_PLAN_TIERS = new Set(['teacher', 'teacher_30_learners', 'teacher_50_learners']);
 const PRIORITY_AREAS = [
   'Tzaneen',
   'Lenyenye',
@@ -675,7 +675,7 @@ const quickPrompts = [
     prompt: 'Help me prepare for an interview. Give me questions and strong answers.',
   },
   {
-    label: 'Job Tracker',
+    label: 'Teacher Tracker',
     prompt: TRACK_APPLICATIONS_QUICK_ACTION,
   },
 ];
@@ -3071,7 +3071,7 @@ export default function AIJobAssistantPage() {
 
   const userStore = useUserStore() as any;
   const { tier, hasTier } = userStore;
-
+  const isTeacherPlan = TEACHER_PLAN_TIERS.has(String(userStore?.tier || '').toLowerCase());
   const isDeveloper =
   userStore?.email === "luckymawasha72@gmail.com";
 
@@ -3142,10 +3142,11 @@ const [developerPlan, setDeveloperPlan] = useState<
   });
   const [watchPanelOpen, setWatchPanelOpen] = useState(false);
   const [mexaMode, setMexaMode] = useState<
-  "auto" | "study" | "career" | "business" | "research" | "creative" | "coding"
+  "auto" | "study" | "career" | "business" | "research" | "creative" | "coding" | "teacher"
 >("auto");
 
 const [modeMenuOpen, setModeMenuOpen] = useState(false);
+  const [composerMenuOpen, setComposerMenuOpen] = useState(false);
   const [subscriptionOpen, setSubscriptionOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [projectFilter, setProjectFilter] = useState<'all' | 'created'>('all');
@@ -3196,6 +3197,19 @@ const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [jobVisibleCounts, setJobVisibleCounts] = useState<Record<string, number>>({});
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
+
+  useEffect(() => {
+    try {
+      const taskPrompt = localStorage.getItem('facemex_assigned_task_prompt');
+      if (!taskPrompt) return;
+      localStorage.removeItem('facemex_assigned_task_prompt');
+      setPrompt(taskPrompt);
+      setComposerVisible(true);
+      setFollowUpExpanded(true);
+    } catch (error) {
+      console.error('Could not restore assigned-task guidance context', error);
+    }
+  }, []);
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [savedFilter, setSavedFilter] = useState<SavedCategory | 'all'>('all');
   const [nowTick, setNowTick] = useState(Date.now());
@@ -3755,7 +3769,7 @@ const [modeMenuOpen, setModeMenuOpen] = useState(false);
 
     const featuresList = [
       { label: 'Scheduled', action: () => openSchedulePanel() },
-      { label: 'Job Tracker', action: () => openJobTracker() },
+      { label: 'Teacher Tracker', action: () => openJobTracker() },
       { label: 'Practical Lab', action: () => openPracticalLab() },
     ];
 
@@ -4390,13 +4404,7 @@ const [modeMenuOpen, setModeMenuOpen] = useState(false);
   };
 
   const openJobTracker = () => {
-    if (isMobileViewport && !hasProAccess) {
-      setSubscriptionOpen(true);
-      toast({ title: 'Pro required', description: 'Unlock Job Tracker with FaceMeX Pro.' });
-      return;
-    }
-
-    setTrackerOpen(true);
+    navigate('/tracker');
   };
 
   const openPracticalLab = () => {
@@ -5316,6 +5324,7 @@ FaceMeX intelligence rules:
 - If the user asks for research, analysis, strategy, market or breakdown, answer like a research assistant and make the answer easy to save as a note.
 - If the user asks about university, college, TVET, NSFAS, bursaries, grants, funding, investors or pitch decks, answer like an application assistant and guide them toward applying or scheduling follow-up.
 - Never mix Library sections. Students = school/university/NSFAS. Investors = grants/funding/investors/pitching. Jobs = jobs/CV/interviews/learnerships.
+${mexaMode === 'teacher' ? `- Teacher Mode: help educators explain concepts, plan lessons, prepare assignments and rubrics, and give supportive feedback. Do not claim to see learner records unless they are provided in this conversation. Never encourage covert monitoring or treat similarity flags as proof of misconduct.` : ''}
 
 User name: ${userDisplayName}
 Current automatic job results in FaceMeX:
@@ -5506,12 +5515,7 @@ ${JSON.stringify(sortedLocalJobs.slice(0, 40), null, 2)}
 
       openJobTracker();
 
-      if (hasProAccess) {
-        toast({
-          title: 'Job Tracker opened',
-          description: 'Track saved jobs, applied jobs, interviews, rejected jobs, and offers.',
-        });
-      }
+      toast({ title: 'Teacher Tracker opened', description: 'Review learner progress, tasks, and classroom evidence.' });
 
       return;
     }
@@ -6964,7 +6968,7 @@ Start with the most useful next action. Do not invent personal details, course r
           }
 
           .fm-ai-workspace footer > div {
-            max-width: 640px;
+            max-width: 612px;
           }
 
           .fm-ai-workspace .fm-composer-card {
@@ -8564,7 +8568,7 @@ Start with the most useful next action. Do not invent personal details, course r
         }
       `}</style>
 
-      <aside className="fm-desktop-sidebar hidden h-[100dvh] max-h-[100dvh] min-h-0 w-[260px] min-w-[260px] shrink-0 overflow-hidden border-r border-[#e8e8e8] bg-[#f7f7f6] text-[#282828] lg:flex lg:flex-col">
+      <aside className="fm-desktop-sidebar hidden h-[100dvh] max-h-[100dvh] min-h-0 w-[242px] min-w-[242px] shrink-0 overflow-hidden border-r border-[#e8e8e8] bg-[#f7f7f6] text-[#282828] lg:flex lg:flex-col">
         <div className="shrink-0 px-4 pb-3 pt-5">
           <div className="mb-5 flex items-center gap-2 px-1">
             <img src={FACE_MEX_AI_ICON_SRC} alt="FaceMeX logo" className="fm-sidebar-logo h-7 w-7 object-contain" />
@@ -8595,12 +8599,21 @@ Start with the most useful next action. Do not invent personal details, course r
             type="button"
             onClick={openJobTracker}
             className={`mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
-              hasProAccess ? 'text-[#555] hover:bg-[#ececeb] hover:text-[#222]' : 'cursor-not-allowed text-[#999]'
+              isTeacherPlan ? 'text-[#555] hover:bg-[#ececeb] hover:text-[#222]' : 'text-[#777] hover:bg-[#ececeb] hover:text-[#222]'
             }`}
           >
-            <Clock className="h-4 w-4" />
+            <Users className="h-4 w-4" />
             <span className="min-w-0 flex-1">Tracker</span>
-            {!hasProAccess && <ShieldCheck className="h-3.5 w-3.5 text-[#999]" />}
+            {!isTeacherPlan && <ShieldCheck className="h-3.5 w-3.5 text-[#999]" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/assigned-tasks')}
+            className="mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-[#555] transition hover:bg-[#ececeb] hover:text-[#222]"
+          >
+            <BookOpen className="h-4 w-4" />
+            <span className="min-w-0 flex-1">Assigned tasks</span>
           </button>
 
           <button
@@ -9076,7 +9089,7 @@ Start with the most useful next action. Do not invent personal details, course r
               </div>
             )}
 
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 lg:max-w-[768px] lg:gap-6 lg:pb-8">
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 lg:max-w-[612px] lg:gap-6 lg:pb-8">
 
               {activeProject && chatMessages.length === 0 && !busy && !selectedWatchVideo && (
                 <div className="flex min-h-[48vh] flex-col items-center justify-center px-5 text-center">
@@ -9291,7 +9304,7 @@ Start with the most useful next action. Do not invent personal details, course r
             }}
             className={`absolute inset-x-0 bottom-0 z-10 border-t border-white/5 bg-[#0d0d0d]/95 p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop-blur-xl transition-all duration-200 ease-out dark:border-white/5 dark:bg-[#111]/95 sm:p-4 lg:border-white/10 lg:bg-[#111111] lg:px-6 lg:pb-6 ${composerVisible ? 'translate-y-0 opacity-100' : 'translate-y-[calc(100%_-_12px)] opacity-55'}`}
           >
-            <div className="mx-auto w-full max-w-3xl lg:flex lg:max-w-[840px] lg:flex-col">
+            <div className="mx-auto w-full max-w-3xl lg:flex lg:max-w-[612px] lg:flex-col">
               {selectedImages.length > 0 && (
                 <div className="mb-2 grid grid-cols-4 gap-2 lg:order-1">
                   {selectedImages.map((image) => (
@@ -9311,16 +9324,75 @@ Start with the most useful next action. Do not invent personal details, course r
                 </div>
               )}
 
-              <div className="fm-composer-card rounded-full lg:order-3">
+              <div className="fm-composer-card relative rounded-full lg:order-3">
                 <div className="flex min-h-8 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => imageInputRef.current?.click()}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/75 transition active:scale-[0.98] hover:bg-white/10"
-                    aria-label="Upload image or document"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </button>
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (mexaMode === 'teacher') setComposerMenuOpen((open) => !open);
+                        else imageInputRef.current?.click();
+                      }}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 transition active:scale-[0.98] hover:bg-white/10"
+                      aria-label={mexaMode === 'teacher' ? 'Open Teacher Mode actions' : 'Upload image or document'}
+                      aria-expanded={mexaMode === 'teacher' ? composerMenuOpen : undefined}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                    {mexaMode === 'teacher' && composerMenuOpen && (
+                      <div className="absolute bottom-11 left-0 z-30 w-52 rounded-xl border border-white/10 bg-[#202020] p-1 text-white shadow-xl">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setComposerMenuOpen(false);
+                            imageInputRef.current?.click();
+                          }}
+                          className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-white/10"
+                        >
+                          Upload image or document
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setComposerMenuOpen(false);
+                            navigate('/tracker?invite=1');
+                          }}
+                          className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-white/10"
+                        >
+                          Add Learners
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setComposerMenuOpen(false);
+                            navigate('/tracker?assign=1');
+                          }}
+                          className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-white/10"
+                        >
+                          Assign Task
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setModeMenuOpen((open) => !open)}
+                      aria-expanded={modeMenuOpen}
+                      aria-label="Choose assistant mode"
+                      className={`flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium transition hover:bg-white/10 ${mexaMode === 'teacher' ? 'text-amber-200' : 'text-white/60'}`}
+                    >
+                      {mexaMode === 'teacher' ? 'Teacher Mode' : 'Student Mode'}
+                      <ChevronDown className="h-3 w-3" />
+                    </button>
+                    {modeMenuOpen && (
+                      <div className="absolute bottom-11 left-0 z-30 w-40 rounded-xl border border-white/10 bg-[#202020] p-1 text-white shadow-xl">
+                        <button type="button" onClick={() => { setMexaMode('study'); setModeMenuOpen(false); }} className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-white/10">Student Mode</button>
+                        <button type="button" onClick={() => { setMexaMode('teacher'); setModeMenuOpen(false); }} className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-white/10">Teacher Mode</button>
+                      </div>
+                    )}
+                  </div>
 
                   <div className="flex min-w-0 flex-1 items-center rounded-full px-1">
                     <Textarea
@@ -10203,12 +10275,24 @@ Start with the most useful next action. Do not invent personal details, course r
                   openJobTracker();
                 }}
                 className={`mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
-                  hasProAccess ? 'text-white/75 hover:bg-white/10 hover:text-white' : 'cursor-not-allowed text-white/40'
+                  isTeacherPlan ? 'text-white/75 hover:bg-white/10 hover:text-white' : 'text-white/60 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <Clock className="h-4 w-4" />
+                <Users className="h-4 w-4" />
                 <span className="min-w-0 flex-1">Tracker</span>
-                {!hasProAccess && <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />}
+                {!isTeacherPlan && <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setJobsOpen(false);
+                  navigate('/assigned-tasks');
+                }}
+                className="mb-1 flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-white/75 transition hover:bg-white/10 hover:text-white"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span className="min-w-0 flex-1">Assigned tasks</span>
               </button>
 
               <button
