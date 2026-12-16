@@ -377,7 +377,9 @@ export default function UniversalComposer({
         className={`fm-universal-composer-card box-border w-full ${className} ${
           isExpandedLayout ? 'rounded-[24px]' : 'rounded-[999px]'
         } border px-1.5 py-1 shadow-[0_8px_32px_rgba(0,0,0,.14)] sm:px-3 sm:py-1.5 lg:min-h-[52px] lg:px-2 lg:py-1 ${
-        isLight ? 'border-black/10 bg-white/95' : 'border-white/10 bg-[#171717] shadow-black/25'
+        isLight
+          ? 'border-black/10 bg-white/95'
+          : 'border-white/10 bg-[#2f2f2f] shadow-black/25 sm:bg-[#1d1d1d]'
         }`}
       >
         {attachments.length > 0 && (
@@ -402,7 +404,7 @@ export default function UniversalComposer({
                   role="listitem"
                   className={`relative min-w-0 overflow-hidden rounded-xl ${
                     attachment.previewUrl
-                      ? 'aspect-[4/5] max-w-[170px]'
+                      ? 'aspect-[4/5] w-[25vw] max-w-[170px]'
                       : `flex min-h-[76px] items-center gap-3 border p-3 ${
                           isLight ? 'border-black/10 bg-slate-50' : 'border-white/10 bg-[#222]'
                         }`
@@ -439,7 +441,7 @@ export default function UniversalComposer({
                   )}
                   {attachment.previewUrl && (
                     <span
-                      className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-5 text-[10px] text-white"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 hidden truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-5 text-[10px] text-white sm:block"
                       title={attachment.name}
                     >
                       {attachment.name}
@@ -646,7 +648,7 @@ export default function UniversalComposer({
               onClick={onClick}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
-              aria-label="Message FaceMeX"
+              aria-label="Ask FaceMeX AI"
               disabled={isDisabled}
               style={{ display: 'block', overflowWrap: 'anywhere' }}
               className={`min-h-[38px] min-w-0 w-full resize-none overflow-x-hidden border-0 bg-transparent py-1.5 pl-1 text-[clamp(14px,4vw,16px)] leading-5 shadow-none outline-none focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:whitespace-nowrap sm:min-h-11 sm:py-2 lg:min-h-[30px] lg:py-1.5 ${
@@ -705,7 +707,7 @@ export default function UniversalComposer({
             onClick={submit}
             disabled={isDisabled || !canSend}
             data-can-send={canSend ? 'true' : 'false'}
-            aria-label="Send message"
+            aria-label="Submit prompt"
             className={`flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full shadow-none transition disabled:cursor-not-allowed sm:h-11 sm:w-11 lg:h-9 lg:w-9 ${
               isExpandedLayout ? 'col-start-4 row-start-2 self-end' : ''
             } ${
@@ -719,7 +721,7 @@ export default function UniversalComposer({
         </div>
 
         {attachments.length > 0 && (
-          <div className={`mt-1 flex items-center justify-between px-2 text-[11px] ${isLight ? 'text-slate-500' : 'text-white/45'}`}>
+          <div className={`mt-1 hidden items-center justify-between px-2 text-[11px] sm:flex ${isLight ? 'text-slate-500' : 'text-white/45'}`}>
             <span>{attachments.length} attachment{attachments.length === 1 ? '' : 's'} ready</span>
             {onClearAttachments && (
               <button
