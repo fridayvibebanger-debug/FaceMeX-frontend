@@ -970,10 +970,10 @@ export function buildWorkspaceQualityInstruction(prompt = '') {
   ].filter(Boolean).join('\n');
 }
 
-import { requiresCurrentAIInformation } from './aiResponseQuality.js';
+const CURRENT_INFORMATION_PATTERN = /\b(?:today|latest|newest|current|currently|recent|news|updated|update|this (?:week|month|year)|now|live|as of|last updated|publication date|source date|new rule|new policy|who is|when does|when is|deadline|opening date|closing date|price now|exchange rate|interest rate|research|web search|search online|search the web|find sources|citations?)\b|\b20(?:2[4-9]|3\d)\b/i;
 
 export function workspaceNeedsCurrentInformation(prompt = '') {
-  return requiresCurrentAIInformation(prompt);
+  return CURRENT_INFORMATION_PATTERN.test(String(prompt || ''));
 }
 
 export function buildWorkspaceAccuracyInstruction(prompt = '', options = {}) {

@@ -162,8 +162,9 @@ export default function TeacherTrackerPage({ onClose, initialAction = null }: Te
     teacherTrackerRequest<{ classroomId: string }>('accept_invitation', { token: invitationToken })
       .then(() => {
         if (active) {
+          void loadMe();
           setInvitationAcceptance('accepted');
-          setInvitationAcceptanceMessage('You joined the teacher’s classroom. Your assigned tasks will appear in the FaceMeX workspace.');
+          setInvitationAcceptanceMessage('You joined the teacher’s classroom. While the teacher’s plan is active, your PDF Chat and Career Guidance AI usage is unlimited.');
         }
       })
       .catch((acceptError) => {

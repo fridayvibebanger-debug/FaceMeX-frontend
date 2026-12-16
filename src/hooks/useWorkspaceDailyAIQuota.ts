@@ -13,12 +13,13 @@ export function useWorkspaceDailyAIQuota(
   userId: string | null | undefined,
   tier: string | null | undefined,
   hasTeacherPlan: boolean,
+  hasSponsoredTeacherAccess = false,
 ) {
   const [usageDay, setUsageDay] = useState(() => getWorkspaceDailyAIUsageDay());
   const [usage, setUsage] = useState<number | null>(null);
   const [loadedKey, setLoadedKey] = useState('');
   const [storageError, setStorageError] = useState('');
-  const limit = getWorkspaceDailyAIUsageLimit(tier, hasTeacherPlan);
+  const limit = getWorkspaceDailyAIUsageLimit(tier, hasTeacherPlan, hasSponsoredTeacherAccess);
   const normalizedUserId = userId || 'guest';
   const key = getWorkspaceDailyAIUsageKey(feature, normalizedUserId, usageDay);
 

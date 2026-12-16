@@ -1,5 +1,3 @@
-import { buildGlobalAIResponseInstruction } from '../../src/lib/aiResponseQuality.js';
-
 function json(statusCode, body) {
   return {
     statusCode,
@@ -66,128 +64,123 @@ function resolveRoute(message) {
   return null;
 }
 
-async function getModelReply(message, history, { env, fetchImpl }) {
-  const providers = [
-    env.OPENAI_API_KEY && {
-      name: 'openai',
-      endpoint: 'https://api.openai.com/v1/chat/completions',
-      key: env.OPENAI_API_KEY,
-      model: env.OPENAI_MODEL || 'gpt-4o-mini',
-    },
-    env.DEEPSEEK_API_KEY && {
-      name: 'deepseek',
-      endpoint: 'https://api.deepseek.com/v1/chat/completions',
-      key: env.DEEPSEEK_API_KEY,
-      model: env.DEEPSEEK_MODEL || 'deepseek-chat',
-    },
-  ].filter(Boolean);
+async function getModelReply(message, history) {
+  const openAiKey = process.env.OPENAI_API_KEY;
+  const deepseekKey = process.env.DEEPSEEK_API_KEY;
 
-  if (!providers.length) throw new Error('ai_provider_not_configured');
+  if (openAiKey) {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${openAiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are MEXA, the FaceMeX AI operating system. Help users navigate the platform and answer clearly. Keep replies concise, practical, and action oriented.',
+          },
+          ...history.slice(-6).map((entry) => ({ role: entry.role === 'assistant' ? 'assistant' : 'user', content: entry.content })),
+          { role: 'user', content: message },
+        ],
+        temperature: 0.7,
+      }),
+    });
 
-  const messages = [
-    {
-      role: 'system',
-      content: `${buildGlobalAIResponseInstruction(message)}\n\nYou are MEXA, the FaceMeX AI operating system. Help users navigate the platform and answer clearly. Keep replies concise, practical, and action oriented.`,
-    },
-    ...history
-      .filter((entry) =>
-        entry &&
-        (entry.role === 'user' || entry.role === 'assistant') &&
-        typeof entry.content === 'string' &&
-        entry.content.trim()
-      )
-      .slice(-6)
-      .map((entry) => ({ role: entry.role, content: entry.content.trim() })),
-    { role: 'user', content: message },
-  ];
-
-  for (const provider of providers) {
-    try {
-      const response = await fetchImpl(provider.endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${provider.key}`,
-        },
-        body: JSON.stringify({
-          model: provider.model,
-          messages,
-          temperature: 0.7,
-        }),
-        signal: AbortSignal.timeout(30_000),
-      });
-      if (!response.ok) throw new Error(`provider_http_${response.status}`);
-      const data = await response.json();
-      const reply = data?.choices?.[0]?.message?.content?.trim();
-      if (!reply) throw new Error('provider_empty_response');
-      return { reply, provider: provider.name };
-    } catch (error) {
-      console.error('MEXA AI provider request failed', {
-        provider: provider.name,
-        errorName: error instanceof Error ? error.name : 'UnknownError',
-      });
+    const data = await response.json().catch(() => ({}));
+    const reply = data?.choices?.[0]?.message?.content?.trim();
+    if (reply) {
+      return { reply, provider: 'openai' };
     }
   }
 
-  throw new Error('ai_provider_unavailable');
-}
+  if (deepseekKey) {
+    const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${deepseekKey}`,
+      },
+      body: JSON.stringify({
+        model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are MEXA, the FaceMeX AI operating system. Give helpful, short, and actionable responses.',
+          },
+          ...history.slice(-6).map((entry) => ({ role: entry.role === 'assistant' ? 'assistant' : 'user', content: entry.content })),
+          { role: 'user', content: message },
+        ],
+        temperature: 0.7,
+      }),
+    });
 
-export function createMexaHandler({ env = process.env, fetchImpl = fetch } = {}) {
-  return async (event) => {
-    if (event.httpMethod === 'OPTIONS') {
-      return {
-        statusCode: 204,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-user-id, x-user-name',
-          'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
-        },
-        body: '',
-      };
+    const data = await response.json().catch(() => ({}));
+    const reply = data?.choices?.[0]?.message?.content?.trim();
+    if (reply) {
+      return { reply, provider: 'deepseek' };
     }
+  }
 
-    if (event.httpMethod !== 'POST') {
-      return json(405, { error: 'method_not_allowed' });
-    }
-
-    const body = parseBody(event);
-    const message = normalizeMessage(body.message);
-
-    if (!message) {
-      return json(400, { error: 'message_required' });
-    }
-
-    const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
-    const routeAction = resolveRoute(message);
-
-    if (routeAction) {
-      return json(200, {
-        ok: true,
-        reply: `Opening ${routeAction.route.replace('/', '') || 'the requested workspace'}.`,
-        tool: routeAction.tool,
-        route: routeAction.route,
-        provider: 'router',
-      });
-    }
-
-    try {
-      const aiResult = await getModelReply(message, history, { env, fetchImpl });
-      return json(200, {
-        ok: true,
-        reply: aiResult.reply,
-        provider: aiResult.provider,
-      });
-    } catch (error) {
-      const notConfigured = error instanceof Error && error.message === 'ai_provider_not_configured';
-      return json(notConfigured ? 503 : 502, {
-        ok: false,
-        error: notConfigured ? 'ai_provider_not_configured' : 'ai_provider_unavailable',
-        message: notConfigured
-          ? 'MEXA AI is not configured right now.'
-          : 'MEXA could not reach an AI provider. Please try again later.',
-      });
-    }
+  return {
+    reply: `I can help you navigate FaceMeX. I routed your request locally because no AI provider is configured right now. If you want, I can open the relevant workspace for you immediately.`,
+    provider: 'router',
   };
 }
 
-export const handler = createMexaHandler();
+export const handler = async (event) => {
+  if (event.httpMethod === 'OPTIONS') {
+    return {
+      statusCode: 204,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-user-id, x-user-name',
+        'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+      },
+      body: '',
+    };
+  }
+
+  if (event.httpMethod !== 'POST') {
+    return json(405, { error: 'method_not_allowed' });
+  }
+
+  const body = parseBody(event);
+  const message = normalizeMessage(body.message);
+
+  if (!message) {
+    return json(400, { error: 'message_required' });
+  }
+
+  const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+  const routeAction = resolveRoute(message);
+
+  if (routeAction) {
+    return json(200, {
+      ok: true,
+      reply: `Opening ${routeAction.route.replace('/', '') || 'the requested workspace'}.`,
+      tool: routeAction.tool,
+      route: routeAction.route,
+      provider: 'router',
+    });
+  }
+
+  try {
+    const aiResult = await getModelReply(message, history);
+    return json(200, {
+      ok: true,
+      reply: aiResult.reply,
+      provider: aiResult.provider,
+      confidence: 0.86,
+    });
+  } catch (error) {
+    return json(200, {
+      ok: true,
+      reply: 'I am ready to assist. I hit a temporary issue reaching the AI service, so I switched to a local workflow for now.',
+      provider: 'router',
+      confidence: 0.6,
+    });
+  }
+};

@@ -526,6 +526,7 @@ function ProfileField({
 export default function CareerGuidancePage() {
   const tier = useUserStore((state) => state.tier);
   const teacherPlan = useUserStore((state) => state.teacherPlan);
+  const hasSponsoredTeacherAI = useUserStore((state) => state.hasSponsoredTeacherAI);
   const accountId = useUserStore((state) => state.id);
   const [view, setView] = useState<View>('discover');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -556,7 +557,8 @@ export default function CareerGuidancePage() {
     'career_guidance',
     userId || accountId,
     tier,
-    Boolean(teacherPlan)
+    Boolean(teacherPlan),
+    hasSponsoredTeacherAI
   );
 
   const careers = useMemo(() => {
