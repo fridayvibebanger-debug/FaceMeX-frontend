@@ -327,10 +327,10 @@ export default function Navbar() {
           >
             <img
               src="/facemex-logo.png"
-              alt=""
+              alt="FaceMeX logo"
               width="36"
               height="36"
-              className="h-8 w-8 md:h-9 md:w-9 rounded-2xl border border-border/60 bg-muted/30 object-contain"
+              className="h-8 w-8 rounded-2xl border border-border/60 bg-muted/30 object-contain dark:invert md:h-9 md:w-9"
             />
             <span className="text-lg md:text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
               FaceMeX
