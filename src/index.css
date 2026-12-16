@@ -1085,6 +1085,480 @@
     color: #14558f;
   }
 
+  .facemex-public-seo.seo-home-page {
+    --seo-border: #292929;
+    --seo-text: #f5f5f5;
+    --seo-text-secondary: #b6b6b6;
+    --seo-text-muted: #858585;
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    background: #0a0a0a;
+    color: #f5f5f5;
+  }
+
+  .facemex-public-seo.seo-home-page.seo-site-frame {
+    background: #0a0a0a;
+    color: #f5f5f5;
+  }
+
+  .seo-home-page .seo-header {
+    border-color: #242424 !important;
+    background: rgba(10, 10, 10, 0.92) !important;
+  }
+
+  .seo-home-page .seo-header > div {
+    max-width: 76rem;
+    min-height: 4.25rem;
+  }
+
+  .seo-home-page .seo-header a {
+    color: #f5f5f5;
+  }
+
+  .seo-home-page .seo-header nav a {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0.65rem 1rem;
+    font-weight: 500;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .seo-home-page .seo-header nav a:hover {
+    background: #1b1b1b;
+  }
+
+  .seo-home-page .seo-header nav a:last-child {
+    border-color: #f5f5f5;
+    background: #f5f5f5;
+    color: #101010;
+  }
+
+  .seo-home-page .seo-header nav a:last-child:hover {
+    background: #d9d9d9;
+  }
+
+  .seo-home-page .seo-logo-mark {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .seo-home-page .seo-logo-mark img,
+  .seo-home-page .seo-home-brand-mark {
+    filter: brightness(0) invert(1);
+  }
+
+  .seo-home-page .seo-home-hero {
+    border: 0 !important;
+    background: #0a0a0a !important;
+  }
+
+  .seo-home-page .seo-home-hero-inner {
+    display: flex;
+    min-height: 32rem;
+    max-width: 62rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 7rem 1.5rem 5.5rem;
+    text-align: center;
+  }
+
+  .seo-home-kicker {
+    margin: 0;
+    color: #a0a0a0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  .seo-home-page .seo-home-hero h1 {
+    max-width: 13ch;
+    margin: 1.2rem 0 0;
+    color: #fafafa;
+    font-size: clamp(2.8rem, 7vw, 5.15rem);
+    font-weight: 600;
+    letter-spacing: -0.065em;
+    line-height: 1.02;
+  }
+
+  .seo-home-page .seo-home-hero-description {
+    max-width: 43rem;
+    margin: 1.5rem 0 0;
+    color: #a8a8a8;
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    line-height: 1.75;
+  }
+
+  .seo-home-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    margin-top: 2rem;
+  }
+
+  .seo-home-primary-action,
+  .seo-home-secondary-action {
+    display: inline-flex;
+    min-height: 3.1rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    border: 1px solid #f5f5f5;
+    border-radius: 999px;
+    padding: 0.8rem 1.35rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+
+  .seo-home-primary-action {
+    background: #f5f5f5;
+    color: #111 !important;
+  }
+
+  .seo-home-primary-action:hover {
+    border-color: #d6d6d6;
+    background: #d6d6d6;
+  }
+
+  .seo-home-secondary-action {
+    border-color: #3a3a3a;
+    background: transparent;
+    color: #e8e8e8;
+  }
+
+  .seo-home-secondary-action:hover {
+    background: #1c1c1c;
+  }
+
+  .seo-home-content {
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  .seo-home-intro {
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 2.5rem 0 1rem;
+    text-align: center;
+  }
+
+  .seo-home-intro h2,
+  .seo-home-feature-copy h2,
+  .seo-home-modes-copy h2,
+  .seo-home-final-cta h2 {
+    margin: 0.9rem 0 0;
+    color: #f5f5f5;
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    font-weight: 550;
+    letter-spacing: -0.045em;
+    line-height: 1.12;
+  }
+
+  .seo-home-intro > p:last-child,
+  .seo-home-feature-copy > p:not(.seo-home-kicker),
+  .seo-home-modes-copy > p:not(.seo-home-kicker),
+  .seo-home-final-cta > p:not(.seo-home-kicker):not(.seo-home-login-link) {
+    margin: 1rem 0 0;
+    color: #a6a6a6;
+    font-size: 1rem;
+    line-height: 1.8;
+  }
+
+  .seo-home-feature,
+  .seo-home-modes {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: clamp(2.5rem, 7vw, 6.5rem);
+    padding: clamp(3rem, 7vw, 6.5rem) 0;
+  }
+
+  .seo-home-feature-reverse .seo-home-feature-copy {
+    order: 2;
+  }
+
+  .seo-home-feature-reverse .seo-home-shot {
+    order: 1;
+  }
+
+  .seo-home-feature-copy {
+    max-width: 34rem;
+  }
+
+  .seo-home-feature-copy h2,
+  .seo-home-modes-copy h2 {
+    max-width: 15ch;
+  }
+
+  .seo-home-shot {
+    display: flex;
+    min-width: 0;
+    justify-content: center;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid #303030;
+    border-radius: 1.25rem;
+    background: #111;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
+  }
+
+  .seo-home-shot img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 44rem;
+    object-fit: contain;
+  }
+
+  .seo-home-shot-workspace img,
+  .seo-home-shot-composer img,
+  .seo-home-shot-modes img {
+    max-height: 42rem;
+  }
+
+  .seo-home-shot-lessons img {
+    max-height: 48rem;
+  }
+
+  .seo-home-modes {
+    align-items: start;
+    border-top: 1px solid #252525;
+  }
+
+  .seo-home-mode-grid {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .seo-home-mode-grid article {
+    border: 1px solid #2a2a2a;
+    border-radius: 0.9rem;
+    background: #121212;
+    padding: 1rem 1.1rem;
+  }
+
+  .seo-home-mode-grid h3 {
+    margin: 0;
+    color: #f4f4f4;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .seo-home-mode-grid p {
+    margin: 0.45rem 0 0;
+    color: #a2a2a2;
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+
+  .seo-home-mode-grid .seo-home-mode-tagline {
+    color: #e4e4e4;
+    font-weight: 500;
+  }
+
+  .seo-home-final-cta {
+    margin: 1rem 0 0;
+    border: 1px solid #292929;
+    border-radius: 1.5rem;
+    background: #111;
+    padding: clamp(2rem, 6vw, 4.5rem) 1.5rem;
+    text-align: center;
+  }
+
+  .seo-home-final-cta h2 {
+    max-width: 18ch;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .seo-home-final-cta > p:not(.seo-home-kicker):not(.seo-home-login-link) {
+    max-width: 38rem;
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .seo-home-final-cta .seo-home-primary-action {
+    margin-top: 1.5rem;
+  }
+
+  .seo-home-login-link {
+    margin-top: 1rem;
+    color: #969696;
+    font-size: 0.9rem;
+  }
+
+  .seo-home-login-link a,
+  .seo-home-related a {
+    color: #f0f0f0;
+    text-decoration: underline;
+    text-decoration-color: #666;
+    text-underline-offset: 0.2em;
+  }
+
+  .seo-home-related {
+    border-top: 1px solid #252525;
+    margin-top: 4rem;
+    padding: 2rem 0 3rem;
+  }
+
+  .seo-home-related h2 {
+    margin: 0;
+    color: #eee;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .seo-home-related ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.88rem;
+  }
+
+  .seo-home-page > footer {
+    border-color: #252525 !important;
+    background: #0a0a0a !important;
+    color: #919191 !important;
+  }
+
+  .seo-home-page > footer a {
+    color: #d0d0d0 !important;
+  }
+
+  @media (max-width: 767px) {
+    .seo-home-page .seo-header > div {
+      min-height: 3.75rem;
+      gap: 0.5rem;
+      padding-right: 0.85rem;
+      padding-left: 0.85rem;
+    }
+
+    .seo-home-page .seo-header nav {
+      gap: 0.3rem;
+      font-size: 0.82rem;
+    }
+
+    .seo-home-page .seo-header nav a {
+      padding: 0.55rem 0.7rem;
+    }
+
+    .seo-home-page .seo-header a[aria-label="FaceMeX home"] {
+      gap: 0.45rem;
+      font-size: 0.95rem;
+    }
+
+    .seo-home-page .seo-logo-mark,
+    .seo-home-page .seo-logo-mark img {
+      width: 1.85rem;
+      height: 1.85rem;
+    }
+
+    .seo-home-page .seo-home-hero-inner {
+      min-height: 31rem;
+      padding: 5rem 1.25rem 4rem;
+    }
+
+    .seo-home-page .seo-home-hero h1 {
+      max-width: 11ch;
+      font-size: clamp(2.75rem, 12vw, 4rem);
+    }
+
+    .seo-home-page .seo-home-hero-description {
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+
+    .seo-home-content {
+      padding-right: 1rem;
+      padding-left: 1rem;
+    }
+
+    .seo-home-intro {
+      padding-top: 1.75rem;
+    }
+
+    .seo-home-feature,
+    .seo-home-modes {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+      padding: 3.25rem 0;
+    }
+
+    .seo-home-feature-reverse .seo-home-feature-copy,
+    .seo-home-feature-reverse .seo-home-shot {
+      order: initial;
+    }
+
+    .seo-home-feature-copy h2,
+    .seo-home-modes-copy h2 {
+      font-size: clamp(1.8rem, 8vw, 2.5rem);
+    }
+
+    .seo-home-shot {
+      border-radius: 1rem;
+    }
+
+    .seo-home-shot img,
+    .seo-home-shot-lessons img {
+      max-height: 75vh;
+    }
+
+    .seo-home-hero-actions {
+      width: 100%;
+      gap: 0.65rem;
+    }
+
+    .seo-home-primary-action,
+    .seo-home-secondary-action {
+      min-height: 3rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.86rem;
+    }
+
+    .seo-home-final-cta {
+      border-radius: 1.1rem;
+      padding: 2.5rem 1.1rem;
+    }
+
+    .seo-home-related {
+      margin-top: 2.5rem;
+    }
+  }
+
+  @media (max-width: 375px) {
+    .seo-home-page .seo-header > div {
+      padding-right: 0.6rem;
+      padding-left: 0.6rem;
+    }
+
+    .seo-home-page .seo-header nav a {
+      padding-right: 0.55rem;
+      padding-left: 0.55rem;
+      font-size: 0.76rem;
+    }
+
+    .seo-home-page .seo-header a[aria-label="FaceMeX home"] {
+      font-size: 0.86rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seo-home-page {
+      scroll-behavior: auto;
+    }
+  }
+
   .fm-document-page[data-template-variant='technology'] .document-editor .ProseMirror h2 {
     border-left: 3px solid #1769c2;
     padding-left: 0.5rem;

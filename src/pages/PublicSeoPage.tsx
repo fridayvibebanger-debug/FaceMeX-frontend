@@ -113,9 +113,9 @@ function WebPageSchema({ title, description, path }: { title: string; descriptio
   );
 }
 
-function SeoSiteFrame({ children }: { children: ReactNode }) {
+function SeoSiteFrame({ children, home = false }: { children: ReactNode; home?: boolean }) {
   return (
-    <div className="facemex-public-seo seo-site-frame">
+    <div className={`facemex-public-seo seo-site-frame${home ? ' seo-home-page' : ''}`}>
       <a href="#main-content" className="sr-only z-50 rounded-md bg-white p-3 text-slate-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>
@@ -132,8 +132,8 @@ function SeoSiteFrame({ children }: { children: ReactNode }) {
             <Link to="/ai-career-assistant" className="hidden text-slate-600 hover:text-slate-950 sm:inline">Careers</Link>
             <Link to="/resources" className="hidden text-slate-600 hover:text-slate-950 sm:inline">Resources</Link>
             <a href="#facemex-tools" className="hidden text-slate-600 hover:text-slate-950 md:inline">Explore tools</a>
-            <Link to="/login" className="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">Sign in</Link>
-            <Link to="/signup" className="rounded-lg bg-slate-900 px-3 py-2 font-medium text-white hover:bg-slate-700">Create account</Link>
+            <Link to="/login" className="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">Log in</Link>
+            <Link to="/signup" className="rounded-lg bg-slate-900 px-3 py-2 font-medium text-white hover:bg-slate-700">Get Started</Link>
           </nav>
         </div>
       </header>
@@ -287,71 +287,97 @@ function ProductMockup({ kind }: { kind: 'assistant' | 'documents' | 'jobs' | 'l
 function HomeProductShowcase() {
   const stories = [
     {
-      id: 'assistant',
-      eyebrow: 'Ask, learn, continue',
-      title: 'A workspace for the questions you’re working through.',
-      description: 'Explore a topic with FaceMeX AI, ask follow-up questions and take the conversation at your own pace.',
-      href: '/ai/job-assistant',
-      link: 'Explore the AI workspace',
-      kind: 'assistant' as const,
-    },
-    {
-      id: 'documents',
-      eyebrow: 'Make your next step tangible',
-      title: 'Bring your ideas into a document you can shape.',
-      description: 'Draft and refine a CV, cover letter or other professional document using your own details.',
-      href: '/ai/resume',
-      link: 'Explore CV & documents',
-      kind: 'documents' as const,
-    },
-    {
-      id: 'jobs',
-      eyebrow: 'Explore opportunities',
-      title: 'Move from looking to taking a practical next step.',
-      description: 'Discover job opportunities and verify listing details and application destinations with their original sources.',
-      href: '/jobs',
-      link: 'Explore job discovery',
-      kind: 'jobs' as const,
+      id: 'workspace',
+      title: 'Everything starts with a question.',
+      description: 'Open your FaceMeX workspace and start a conversation. Ask questions, explore ideas and work through concepts in one focused environment.',
+      image: '/images/facemex-workspace.webp',
+      alt: 'FaceMeX mobile workspace showing its conversation greeting and Ask FaceMeX composer.',
     },
     {
       id: 'lessons',
-      eyebrow: 'Learn with more context',
-      title: 'Pair a lesson with the questions it brings up.',
-      description: 'Open Watch lessons from the FaceMeX workspace and continue exploring a topic through follow-up questions.',
-      href: '/ai/job-assistant',
-      link: 'Explore Watch lessons',
-      kind: 'lessons' as const,
+      title: 'Explore learning beyond the conversation.',
+      description: 'Discover educational video resources through Watch Lessons. Search for topics and access relevant learning material directly from your workspace.',
+      image: '/images/facemex-watch-lessons.webp',
+      alt: 'FaceMeX mobile workspace navigation open to Watch lessons with learning video results.',
+    },
+    {
+      id: 'composer',
+      title: 'Ask. Explore. Understand.',
+      description: 'Type a question, describe what you find difficult or explore a subject in greater depth. Open the composer, enter your question, submit it and continue the conversation.',
+      image: '/images/facemex-composer.webp',
+      alt: 'FaceMeX expanded mobile message composer with a learner question ready to send.',
     },
   ];
 
   return (
-    <section id="facemex-tools" className="seo-home-showcase mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8" aria-label="Explore FaceMeX">
+    <div className="seo-home-content">
+      <section id="facemex-tools" className="seo-home-intro" aria-labelledby="facemex-tools-heading">
+        <p className="seo-home-kicker">A focused space for learning</p>
+        <h2 id="facemex-tools-heading">An AI workspace that adapts to how you learn and teach.</h2>
+        <p>One intelligent workspace. Different ways to learn, explain and work.</p>
+      </section>
+
       {stories.map((story, index) => (
-        <article className={`seo-home-story ${index % 2 ? 'seo-home-story-reverse' : ''}`} key={story.id}>
-          <div className="seo-home-story-copy">
-            <p className="seo-home-eyebrow"><Sparkles aria-hidden="true" /> {story.eyebrow}</p>
-            <h2>{story.title}</h2>
-            <p className="seo-home-story-description">{story.description}</p>
-            <Link to={story.href}>{story.link}<ArrowRight aria-hidden="true" /></Link>
+        <section className={`seo-home-feature${index % 2 ? ' seo-home-feature-reverse' : ''}`} key={story.id} aria-labelledby={`${story.id}-heading`}>
+          <div className="seo-home-feature-copy">
+            <p className="seo-home-kicker">{story.id === 'workspace' ? 'Start with what you need' : story.id === 'lessons' ? 'A wider learning view' : 'A natural way to ask'}</p>
+            <h2 id={`${story.id}-heading`}>{story.title}</h2>
+            <p>{story.description}</p>
           </div>
-          <div className={`seo-home-visual seo-home-visual-${story.kind}`}>
-            <span className="seo-home-glow" aria-hidden="true" />
-            <ProductMockup kind={story.kind} />
-          </div>
-        </article>
+          <figure className={`seo-home-shot seo-home-shot-${story.id}`}>
+            <img src={story.image} alt={story.alt} width="691" height={story.id === 'workspace' ? '770' : story.id === 'lessons' ? '980' : '855'} loading="lazy" decoding="async" />
+          </figure>
+        </section>
       ))}
-      <nav aria-label="Explore public FaceMeX pages" className="border-t border-slate-200 py-8">
-        <h2 className="text-lg font-semibold tracking-tight">Explore learning and career resources</h2>
-        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
-          <li><Link className="underline underline-offset-4" to="/ai-for-students">AI learning</Link></li>
-          <li><Link className="underline underline-offset-4" to="/jobs-in-south-africa">Find jobs</Link></li>
-          <li><Link className="underline underline-offset-4" to="/ai-career-assistant">CV &amp; documents</Link></li>
-          <li><Link className="underline underline-offset-4" to="/resources/how-to-prepare-for-an-interview">Interview preparation</Link></li>
-          <li><Link className="underline underline-offset-4" to="/student-career-guidance">Career development</Link></li>
-          <li><Link className="underline underline-offset-4" to="/about">About FaceMeX</Link></li>
+
+      <section className="seo-home-modes" aria-labelledby="facemex-modes-heading">
+        <div className="seo-home-modes-copy">
+          <p className="seo-home-kicker">A mode for what you’re doing</p>
+          <h2 id="facemex-modes-heading">One AI workspace. Different ways of thinking.</h2>
+          <p>Choose a mode that reflects what you need. FaceMeX adapts its responses to the context of your work.</p>
+          <div className="seo-home-mode-grid">
+            <article>
+              <h3>Student mode</h3>
+              <p className="seo-home-mode-tagline">Understand more, one concept at a time.</p>
+              <p>Get clear explanations and study support, and break difficult concepts into manageable steps.</p>
+            </article>
+            <article>
+              <h3>Teacher mode</h3>
+              <p className="seo-home-mode-tagline">Support your teaching and classroom preparation.</p>
+              <p>Work through teaching questions, lesson planning, classroom preparation and educational explanations.</p>
+            </article>
+            <article>
+              <h3>Career mode</h3>
+              <p className="seo-home-mode-tagline">Explore your professional direction.</p>
+              <p>Get career-related guidance, professional development ideas and practical next steps.</p>
+            </article>
+          </div>
+        </div>
+        <figure className="seo-home-shot seo-home-shot-modes">
+          <img src="/images/facemex-modes.webp" alt="FaceMeX mobile Choose a mode panel showing Student, Teacher and Career options." width="691" height="755" loading="lazy" decoding="async" />
+        </figure>
+      </section>
+
+      <section className="seo-home-final-cta" aria-labelledby="facemex-final-cta-heading">
+        <p className="seo-home-kicker">Make room for your next idea</p>
+        <h2 id="facemex-final-cta-heading">Your next step starts with a question.</h2>
+        <p>Start exploring ideas, understanding concepts and working towards your goals with FaceMeX.</p>
+        <Link to="/signup" className="seo-home-primary-action">Start Using FaceMeX <ArrowRight aria-hidden="true" /></Link>
+        <p className="seo-home-login-link">Already have an account? <Link to="/login">Log in</Link>.</p>
+      </section>
+
+      <nav aria-label="Explore public FaceMeX pages" className="seo-home-related">
+        <h2>Explore learning and career resources</h2>
+        <ul>
+          <li><Link to="/ai-for-students">AI learning</Link></li>
+          <li><Link to="/jobs-in-south-africa">Find jobs</Link></li>
+          <li><Link to="/ai-career-assistant">CV &amp; documents</Link></li>
+          <li><Link to="/resources/how-to-prepare-for-an-interview">Interview preparation</Link></li>
+          <li><Link to="/student-career-guidance">Career development</Link></li>
+          <li><Link to="/about">About FaceMeX</Link></li>
         </ul>
       </nav>
-    </section>
+    </div>
   );
 }
 
@@ -706,43 +732,40 @@ export default function PublicSeoPage() {
   const faqs = page.faqs || [];
 
   return (
-    <SeoSiteFrame>
+    <SeoSiteFrame home={isHome}>
       <main id="main-content">
         {isHome ? (
           <section className="seo-hero seo-home-hero">
-            <div className="seo-home-hero-inner mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-              <div className="seo-home-hero-copy">
-                <p className="seo-home-eyebrow"><Sparkles aria-hidden="true" /> Learning and career workspace</p>
-                <h1>{page.heading}</h1>
-                <p className="seo-home-hero-description">{page.introduction}</p>
-                <div className="seo-home-hero-actions">
-                  <Link to="/signup" className="seo-primary-action">Try FaceMeX AI <ArrowRight aria-hidden="true" /></Link>
-                  <a href="#facemex-tools" className="seo-secondary-action">Explore the workspace</a>
-                </div>
-                <p className="seo-home-note">Workspace tools require an account and sign-in.</p>
-              </div>
-              <div className="seo-home-hero-visual">
-                <span className="seo-home-orb seo-home-orb-blue" aria-hidden="true" />
-                <span className="seo-home-orb seo-home-orb-pink" aria-hidden="true" />
-                <ProductMockup kind="assistant" />
-                <div className="seo-home-float-note"><span><FileText aria-hidden="true" /></span> From questions to next steps</div>
+            <div className="seo-home-hero-inner">
+              <p className="seo-home-kicker">The FaceMeX learning workspace</p>
+              <h1>{page.heading}</h1>
+              <p className="seo-home-hero-description">{page.introduction}</p>
+              <div className="seo-home-hero-actions">
+                <Link to="/signup" className="seo-home-primary-action">Get Started — It&apos;s Free <ArrowRight aria-hidden="true" /></Link>
+                <a
+                  href="#facemex-tools"
+                  className="seo-home-secondary-action"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    document.getElementById('facemex-tools')?.scrollIntoView({
+                      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                    });
+                  }}
+                >
+                  Explore FaceMeX
+                </a>
               </div>
             </div>
           </section>
         ) : null}
         {isHome ? <HomeProductShowcase /> : null}
-        <div className={`mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 ${isHome ? '' : ''}`}>
-          {!isHome && (
-            <>
-              <BreadcrumbSchema title={page.heading} path={page.path} />
-              <WebPageSchema title={page.heading} description={page.description} path={page.path} />
-              <p className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-500">FaceMeX guide</p>
-              <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{page.heading}</h1>
-              <p className="mt-5 text-lg leading-8 text-slate-600">{page.introduction}</p>
-              <PageCta label={page.cta} />
-            </>
-          )}
-          {isHome ? <h2 className="sr-only">How FaceMeX supports learning and careers</h2> : null}
+        {!isHome && <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+          <BreadcrumbSchema title={page.heading} path={page.path} />
+          <WebPageSchema title={page.heading} description={page.description} path={page.path} />
+          <p className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-500">FaceMeX guide</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{page.heading}</h1>
+          <p className="mt-5 text-lg leading-8 text-slate-600">{page.introduction}</p>
+          <PageCta label={page.cta} />
           <div className="mt-10 space-y-9">
             {page.sections.map((section) => (
               <section key={section.heading}>
@@ -759,7 +782,7 @@ export default function PublicSeoPage() {
           {faqs.length > 0 && (
             <FaqSection faqs={faqs} />
           )}
-          {!isHome && <PageCta label={page.cta} />}
+          <PageCta label={page.cta} />
           <section className="mt-12 border-t border-slate-200 pt-8">
             <h2 className="text-lg font-semibold">Explore more</h2>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
@@ -772,7 +795,7 @@ export default function PublicSeoPage() {
               <li><Link className="underline underline-offset-4" to="/resources">Learning and career guides</Link></li>
             </ul>
           </section>
-        </div>
+        </div>}
         {isHome ? <HomeSchema /> : null}
       </main>
     </SeoSiteFrame>
