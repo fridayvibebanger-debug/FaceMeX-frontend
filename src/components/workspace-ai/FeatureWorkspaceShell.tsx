@@ -45,7 +45,7 @@ export default function FeatureWorkspaceShell({
                 className="flex h-10 items-center gap-3 rounded-lg border border-white/[0.12] px-3 text-sm font-medium text-white/85 transition hover:bg-white/[0.06]"
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                New chat
+                New AI session
               </Link>
             </div>
             <nav className="space-y-1 px-3 text-sm" aria-label="AI workspaces">

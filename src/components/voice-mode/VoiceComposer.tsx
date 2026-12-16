@@ -49,14 +49,14 @@ export default function VoiceComposer({
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={isActive ? 'Listening… or type a message' : 'Continue your conversation'}
-        aria-label="Message FaceMeX"
+        placeholder={isActive ? 'Listening… or type a prompt' : 'Ask FaceMeX AI'}
+        aria-label="Ask FaceMeX AI"
       />
       <button
         className="facemex-voice-composer__send"
         type="submit"
         disabled={!value.trim() || isBusy}
-        aria-label="Send message"
+        aria-label="Submit prompt"
       >
         <ArrowUp size={19} />
       </button>
