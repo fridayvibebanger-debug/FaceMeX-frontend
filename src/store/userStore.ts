@@ -17,6 +17,7 @@ interface UserState {
   avatar: string;
   tier: Tier;
   teacherPlan: TeacherSubscriptionPlan | null;
+  hasSponsoredTeacherAI: boolean;
   addons: { verified: boolean };
   mode: 'social' | 'professional';
   professional?: {
@@ -56,6 +57,7 @@ export const useUserStore = create<UserState>((set, get) => ({
   avatar: '',
   tier: 'free',
   teacherPlan: null,
+  hasSponsoredTeacherAI: false,
   addons: { verified: false },
   mode: (typeof window !== 'undefined' && (localStorage.getItem('faceme_mode') as any)) === 'professional' ? 'professional' : 'social',
   loading: false,
@@ -64,6 +66,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     let me: Record<string, any> | null = null;
     let authUser: { id: string; email?: string; user_metadata?: Record<string, any> } | null = null;
     let profile: SubscriptionProfile | null = null;
+    let hasSponsoredTeacherAI = false;
 
     try {
       try {
@@ -93,6 +96,20 @@ export const useUserStore = create<UserState>((set, get) => ({
             : 'profile_load_failed';
           console.error('FaceMeX could not load the authenticated subscription profile', { code });
         }
+
+        if (authUser) {
+          try {
+            const { data: sponsoredAccess, error } = await getSupabaseClient()
+              .rpc('facemex_has_teacher_sponsored_ai_access');
+            if (error) throw error;
+            hasSponsoredTeacherAI = sponsoredAccess === true;
+          } catch (error) {
+            const code = error && typeof error === 'object' && 'code' in error
+              ? String(error.code)
+              : 'teacher_entitlement_load_failed';
+            console.error('FaceMeX could not verify teacher-sponsored AI access', { code });
+          }
+        }
       }
 
       const profileName = profile?.display_name || authUser?.user_metadata?.full_name;
@@ -106,6 +123,7 @@ export const useUserStore = create<UserState>((set, get) => ({
         avatar: profileAvatar || me?.avatar || '',
         tier: resolvedTier,
         teacherPlan: resolveTeacherSubscriptionPlan(profile),
+        hasSponsoredTeacherAI,
         addons: me?.addons || { verified: false },
         mode: me?.mode === 'professional' ? 'professional' : 'social',
         professional: profile?.professional || me?.professional || {

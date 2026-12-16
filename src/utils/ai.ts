@@ -1,16 +1,10 @@
 import { API_URL } from '@/lib/api';
-import { prepareAIRequestBody } from '@/lib/aiResponseQuality';
-
-function prepareRequestBody(path: string, payload: object) {
-  return prepareAIRequestBody(path, JSON.stringify(payload));
-}
 
 export async function chatWithAI(message: string) {
-  const path = '/api/ai/reply';
   const res = await fetch(`${API_URL}/api/ai/reply`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: prepareRequestBody(path, {
+    body: JSON.stringify({
       messages: [{ role: 'user', content: message }],
       task: 'general_chat',
     }),
@@ -25,11 +19,10 @@ export async function chatWithAI(message: string) {
 }
 
 export async function twinAIReply(message: string, style: string): Promise<string> {
-  const path = '/api/ai/reply';
   const res = await fetch(`${API_URL}/api/ai/reply`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: prepareRequestBody(path, {
+    body: JSON.stringify({
       messages: [{ role: 'user', content: message }],
       task: style || 'general_chat',
     }),
@@ -41,11 +34,10 @@ export async function twinAIReply(message: string, style: string): Promise<strin
 }
 
 export async function deepseekReply(prompt: string): Promise<string> {
-  const path = '/api/ai/deepseek';
   const res = await fetch(`${API_URL}/api/ai/deepseek`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: prepareRequestBody(path, {
+    body: JSON.stringify({
       messages: [{ role: 'user', content: prompt }],
       task: 'deepseek_chat',
     })

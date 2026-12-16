@@ -105,3 +105,18 @@ test('grants both supported teacher learner plans', () => {
     }, now), plan);
   }
 });
+
+test('resolves the full lifetime entitlement and 50-learner Teachers Plan together', () => {
+  const profile = {
+    tier: 'exclusive',
+    membership: 'exclusive',
+    subscription_tier: 'exclusive',
+    is_pro: true,
+    is_active: true,
+    subscription_plan: 'teacher_50_learners',
+    subscription_status: 'lifetime',
+    subscription_expires_at: null,
+  };
+  assert.equal(resolveSubscriptionTier(profile), 'exclusive');
+  assert.equal(resolveTeacherSubscriptionPlan(profile), 'teacher_50_learners');
+});

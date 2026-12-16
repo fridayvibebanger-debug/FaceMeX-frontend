@@ -15,6 +15,8 @@ test('sets daily AI usage limits by tier and active teacher plan', () => {
   assert.equal(getWorkspaceDailyAIUsageLimit('creator'), null);
   assert.equal(getWorkspaceDailyAIUsageLimit('free', true), null);
   assert.equal(getWorkspaceDailyAIUsageLimit('plus', true), null);
+  assert.equal(getWorkspaceDailyAIUsageLimit('free', false, true), null);
+  assert.equal(getWorkspaceDailyAIUsageLimit('plus', false, true), null);
 });
 
 function createMemoryStorage() {

@@ -538,49 +538,6 @@ function isLikelyDollarMath(expression) {
     /[=+\-*\/^_{}()\[\]<>×÷√∑∫]|\\[a-zA-Z]+|\b[a-zA-Z]\b/.test(expression);
 }
 
-const HTML_ENTITIES = {
-  amp: '&',
-  apos: "'",
-  bull: '•',
-  copy: '©',
-  hellip: '…',
-  ldquo: '“',
-  lsquo: '‘',
-  mdash: '—',
-  nbsp: '\u00a0',
-  ndash: '–',
-  pound: '£',
-  quot: '"',
-  rdquo: '”',
-  reg: '®',
-  rsquo: '’',
-  trade: '™',
-  yen: '¥',
-  euro: '€',
-  lt: '<',
-  gt: '>',
-};
-
-function decodeWorkspaceHtmlEntities(value) {
-  return String(value || '').replace(
-    /&(?:#(?:x[\da-f]{1,6}|\d{1,7})|[a-z][a-z\d]+);/gi,
-    (entity) => {
-      if (entity.startsWith('&#')) {
-        const hex = /^&#x/i.test(entity);
-        const codePoint = Number.parseInt(entity.slice(hex ? 3 : 2, -1), hex ? 16 : 10);
-        if (
-          !Number.isInteger(codePoint) ||
-          codePoint <= 0 ||
-          codePoint > 0x10ffff ||
-          (codePoint >= 0xd800 && codePoint <= 0xdfff)
-        ) return entity;
-        return String.fromCodePoint(codePoint);
-      }
-      return HTML_ENTITIES[entity.slice(1, -1).toLowerCase()] || entity;
-    },
-  );
-}
-
 export function tokenizeWorkspaceInline(source) {
   const text = String(source || '');
   const tokens = [];
@@ -589,9 +546,7 @@ export function tokenizeWorkspaceInline(source) {
   let match;
 
   while ((match = pattern.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      tokens.push({ type: 'text', text: decodeWorkspaceHtmlEntities(text.slice(lastIndex, match.index)) });
-    }
+    if (match.index > lastIndex) tokens.push({ type: 'text', text: text.slice(lastIndex, match.index) });
     const value = match[0];
     if (
       /^(?:\$\$|\\\[|\\\()/.test(value) ||
@@ -608,38 +563,35 @@ export function tokenizeWorkspaceInline(source) {
           display: value.startsWith('$$') || value.startsWith('\\['),
         });
       } else {
-        tokens.push({ type: 'text', text: decodeWorkspaceHtmlEntities(value) });
+        tokens.push({ type: 'text', text: value });
       }
     } else if (value.startsWith('`')) {
       tokens.push({ type: 'code', text: value.slice(1, -1) });
     } else if (value.startsWith('**') || value.startsWith('__')) {
-      tokens.push({ type: 'strong', text: decodeWorkspaceHtmlEntities(value.slice(2, -2)) });
+      tokens.push({ type: 'strong', text: value.slice(2, -2) });
     } else if (value.startsWith('*') || value.startsWith('_')) {
-      tokens.push({ type: 'emphasis', text: decodeWorkspaceHtmlEntities(value.slice(1, -1)) });
+      tokens.push({ type: 'emphasis', text: value.slice(1, -1) });
     } else if (match[2] && match[3]) {
-      const rawHref = decodeWorkspaceHtmlEntities(match[3]);
+      const rawHref = match[3];
       const href = rawHref.startsWith('www.') ? `https://${rawHref}` : rawHref;
-      tokens.push({ type: 'image', text: decodeWorkspaceHtmlEntities(match[2]), href });
+      tokens.push({ type: 'image', text: match[2], href });
     } else if (match[4] && match[5]) {
-      const rawHref = decodeWorkspaceHtmlEntities(match[5]);
+      const rawHref = match[5];
       const href = rawHref.startsWith('www.') ? `https://${rawHref}` : rawHref;
-      tokens.push({ type: 'link', text: decodeWorkspaceHtmlEntities(match[4]), href });
+      tokens.push({ type: 'link', text: match[4], href });
     } else if (value.startsWith('$')) {
-      tokens.push({ type: 'text', text: decodeWorkspaceHtmlEntities(value) });
+      tokens.push({ type: 'text', text: value });
     } else {
       const linkValue = value.replace(/[),.;:!?]+$/, '');
-      const decodedLink = decodeWorkspaceHtmlEntities(linkValue);
-      const href = decodedLink.startsWith('http') ? decodedLink : `https://${decodedLink}`;
-      tokens.push({ type: 'link', text: decodedLink, href });
+      const href = linkValue.startsWith('http') ? linkValue : `https://${linkValue}`;
+      tokens.push({ type: 'link', text: linkValue, href });
       if (linkValue.length < value.length) {
-        tokens.push({ type: 'text', text: decodeWorkspaceHtmlEntities(value.slice(linkValue.length)) });
+        tokens.push({ type: 'text', text: value.slice(linkValue.length) });
       }
     }
     lastIndex = pattern.lastIndex;
   }
-  if (lastIndex < text.length) {
-    tokens.push({ type: 'text', text: decodeWorkspaceHtmlEntities(text.slice(lastIndex)) });
-  }
+  if (lastIndex < text.length) tokens.push({ type: 'text', text: text.slice(lastIndex) });
   return tokens.reduce((result, token) => {
     const previous = result.at(-1);
     if (previous?.type === 'text' && token.type === 'text') {

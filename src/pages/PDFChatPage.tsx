@@ -135,6 +135,7 @@ export default function PDFChatPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const teacherPlan = useUserStore((state) => state.teacherPlan);
+  const hasSponsoredTeacherAI = useUserStore((state) => state.hasSponsoredTeacherAI);
   const tier = useUserStore((state) => state.tier);
   const accountId = useUserStore((state) => state.id);
   const loadMe = useUserStore((state) => state.loadMe);
@@ -178,7 +179,8 @@ export default function PDFChatPage() {
     'pdf_chat',
     userId || accountId,
     tier,
-    Boolean(teacherPlan)
+    Boolean(teacherPlan),
+    hasSponsoredTeacherAI
   );
 
   useEffect(() => {

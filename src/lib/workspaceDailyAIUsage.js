@@ -2,8 +2,12 @@ import { isTierAtLeast } from './subscriptionEntitlements.js';
 
 const SUPPORTED_FEATURES = new Set(['pdf_chat', 'career_guidance']);
 
-export function getWorkspaceDailyAIUsageLimit(tier, hasTeacherPlan = false) {
-  if (hasTeacherPlan || isTierAtLeast(tier, 'pro')) return null;
+export function getWorkspaceDailyAIUsageLimit(
+  tier,
+  hasTeacherPlan = false,
+  hasSponsoredTeacherAccess = false,
+) {
+  if (hasTeacherPlan || hasSponsoredTeacherAccess || isTierAtLeast(tier, 'pro')) return null;
   if (isTierAtLeast(tier, 'plus')) return 30;
   return 3;
 }
