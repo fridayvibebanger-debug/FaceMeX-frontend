@@ -20,6 +20,7 @@ import {
 } from '@/lib/workspaceMathTutor.js';
 import { useAuthStore } from '@/store/authStore';
 import { useUserStore } from '@/store/userStore';
+import { useWorkspaceDailyAIQuota } from '@/hooks/useWorkspaceDailyAIQuota';
 import FeatureWorkspaceShell from '@/components/workspace-ai/FeatureWorkspaceShell';
 import UniversalComposer from '@/components/workspace-ai/UniversalComposer';
 import WorkspaceAnswer from '@/components/workspace-ai/WorkspaceAnswer';
@@ -134,6 +135,8 @@ export default function PDFChatPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const teacherPlan = useUserStore((state) => state.teacherPlan);
+  const tier = useUserStore((state) => state.tier);
+  const accountId = useUserStore((state) => state.id);
   const loadMe = useUserStore((state) => state.loadMe);
   const teacherModeRequested = new URLSearchParams(location.search).get('mode') === 'teacher';
   const [teacherAccessVerified, setTeacherAccessVerified] = useState(!teacherModeRequested);
@@ -171,6 +174,12 @@ export default function PDFChatPage() {
   const viewerRef = useRef<HTMLElement | null>(null);
   const sessionTitle = document?.name.replace(/\.(pdf|docx|xlsx|txt)$/i, '') || 'New chat';
   const isTeacherMode = teacherModeRequested && teacherAccessVerified && Boolean(teacherPlan);
+  const dailyQuota = useWorkspaceDailyAIQuota(
+    'pdf_chat',
+    userId || accountId,
+    tier,
+    Boolean(teacherPlan)
+  );
 
   useEffect(() => {
     if (!teacherModeRequested) {
@@ -577,6 +586,11 @@ export default function PDFChatPage() {
         }
       }
 
+      if (!dailyQuota.canUseAI) {
+        setError(dailyQuota.blockedMessage);
+        return;
+      }
+
       const history: WorkspaceFeatureMessage[] = [
         { role: 'system', content: isTeacherMode ? TEACHER_STUDIO_INSTRUCTION : document ? PDF_CHAT_INSTRUCTION : STUDY_COACH_INSTRUCTION },
         ...messages.slice(-10).map(({ role, content }) => ({ role, content })),
@@ -602,6 +616,8 @@ export default function PDFChatPage() {
             }]
           : undefined,
       });
+      const usageSaveError = dailyQuota.recordUsage();
+      if (usageSaveError) setError(usageSaveError);
 
       if (options.studyPlan) {
         const plan = parseStudentStudyPlan(answer, crypto.randomUUID(), {
@@ -870,6 +886,9 @@ export default function PDFChatPage() {
         <div ref={messageEndRef} />
       </div>
       <footer className="absolute bottom-3 left-3 right-3 z-20 mx-auto max-w-3xl sm:left-4 sm:right-4 lg:bottom-5 lg:left-6 lg:right-6">
+        <p className="mx-auto mb-2 max-w-3xl px-2 text-center text-[11px] text-white/40" role="status">
+          {dailyQuota.statusText}
+        </p>
         <UniversalComposer
           className="w-full"
           value={prompt}
