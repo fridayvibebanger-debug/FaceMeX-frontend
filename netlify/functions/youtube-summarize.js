@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { buildGlobalAIResponseInstruction } from '../../src/lib/aiResponseQuality.js';
 
 const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtu.be']);
 
@@ -83,7 +84,10 @@ Provide a short main idea, useful learning questions to consider while watching,
     body: JSON.stringify({
       model,
       messages: [
-        { role: 'system', content: 'You are a clear, honest assistant helping users learn from video resources. Never claim to have watched a video without its transcript or actual content.' },
+        {
+          role: 'system',
+          content: `${buildGlobalAIResponseInstruction(prompt)}\n\nYou are a clear, honest assistant helping users learn from video resources. Never claim to have watched a video without its transcript or actual content.`,
+        },
         { role: 'user', content: prompt },
       ],
       temperature: 0.3,
