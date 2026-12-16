@@ -5,13 +5,8 @@ import type { FaceMeXSettingsCategoryProps } from '../FaceMeXSettingsCategoryPro
 import type { FaceMeXNotificationType } from '@/types/facemexSettings';
 
 const notificationOptions: Array<{ type: FaceMeXNotificationType; label: string; detail: string }> = [
-  { type: 'like', label: 'Likes', detail: 'Activity on your posts' },
-  { type: 'comment', label: 'Comments', detail: 'Replies and comments on your posts' },
-  { type: 'follow', label: 'New followers', detail: 'When someone follows your profile' },
-  { type: 'message', label: 'Messages', detail: 'New direct messages' },
-  { type: 'event', label: 'Events', detail: 'Updates about FaceMeX events' },
-  { type: 'circle', label: 'Communities', detail: 'Circle and community activity' },
-  { type: 'endorsement', label: 'Endorsements', detail: 'Professional skill endorsements' },
+  { type: 'schedule', label: 'Schedule', detail: 'Reminders and updates for your scheduled AI tasks' },
+  { type: 'career_guidance', label: 'Career Guidance', detail: 'Updates about your career roadmap and goals' },
 ];
 
 export default function FaceMeXNotificationSettings({ settings, onSave, saving }: FaceMeXSettingsCategoryProps) {

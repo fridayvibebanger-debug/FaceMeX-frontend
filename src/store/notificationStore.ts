@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 
 export interface Notification {
   id: string;
-  type: 'like' | 'comment' | 'follow' | 'message' | 'event' | 'circle' | 'endorsement';
+  type: 'like' | 'comment' | 'follow' | 'message' | 'event' | 'circle' | 'endorsement' | 'schedule' | 'career_guidance';
   title: string;
   message: string;
   avatar?: string;
@@ -46,6 +46,25 @@ function notificationIsEnabled(notification: Notification) {
     useAuthStore.getState().user?.id,
     notification.type,
   );
+}
+
+function normalizeNotificationType(value: unknown): Notification['type'] {
+  switch (value) {
+    case 'like':
+    case 'comment':
+    case 'follow':
+    case 'message':
+    case 'event':
+    case 'circle':
+    case 'endorsement':
+    case 'schedule':
+    case 'career_guidance':
+      return value;
+    case 'career-guidance':
+      return 'career_guidance';
+    default:
+      return 'message';
+  }
 }
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
@@ -129,7 +148,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       if (!n) return;
       const item: Notification = {
         id: String(n.id || n._id || Date.now()),
-        type: (n.type || 'message') as Notification['type'],
+        type: normalizeNotificationType(n.type),
         title: String(n.title || 'Notification'),
         message: String(n.message || ''),
         avatar: typeof n.avatar === 'string' ? n.avatar : undefined,
@@ -149,7 +168,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     const data = await api.get('/api/notifications');
     const list: Notification[] = (data.notifications || []).map((n: any) => ({
       id: String(n.id),
-      type: n.type || 'message',
+      type: normalizeNotificationType(n.type),
       title: n.title || 'Notification',
       message: n.message || '',
       avatar: n.avatar || undefined,

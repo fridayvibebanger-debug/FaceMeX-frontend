@@ -8,6 +8,8 @@ export const FACEMEX_NOTIFICATION_TYPES = [
   'event',
   'circle',
   'endorsement',
+  'schedule',
+  'career_guidance',
 ] as const;
 
 export type FaceMeXNotificationType = (typeof FACEMEX_NOTIFICATION_TYPES)[number];
