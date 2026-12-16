@@ -1313,18 +1313,18 @@
     display: block;
     width: auto;
     max-width: 100%;
-    max-height: 44rem;
+    max-height: 39rem;
     object-fit: contain;
   }
 
   .seo-home-shot-workspace img,
   .seo-home-shot-composer img,
   .seo-home-shot-modes img {
-    max-height: 42rem;
+    max-height: 38rem;
   }
 
   .seo-home-shot-lessons img {
-    max-height: 48rem;
+    max-height: 43rem;
   }
 
   .seo-home-modes {
@@ -1511,7 +1511,7 @@
 
     .seo-home-shot img,
     .seo-home-shot-lessons img {
-      max-height: 75vh;
+      max-height: 68vh;
     }
 
     .seo-home-hero-actions {
@@ -1557,6 +1557,153 @@
     .seo-home-page {
       scroll-behavior: auto;
     }
+  }
+
+  .facemex-public-seo:not(.seo-home-page) {
+    --background: 0 0% 4%;
+    --foreground: 0 0% 96%;
+    --border: 0 0% 18%;
+    --ring: 0 0% 85%;
+    --seo-bg: #0a0a0a;
+    --seo-surface: #111;
+    --seo-surface-muted: #151515;
+    --seo-border: #292929;
+    --seo-text: #f5f5f5;
+    --seo-text-secondary: #c2c2c2;
+    --seo-text-muted: #929292;
+    color-scheme: dark;
+    background: #0a0a0a;
+    color: #f5f5f5;
+  }
+
+  .facemex-public-seo:not(.seo-home-page).seo-site-frame,
+  .facemex-public-seo:not(.seo-home-page) .seo-student-page {
+    background: #0a0a0a;
+    color: #f5f5f5;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-header {
+    border-color: #242424 !important;
+    background: rgba(10, 10, 10, 0.94) !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-header a,
+  .facemex-public-seo:not(.seo-home-page) footer a {
+    color: #ededed;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-logo-mark {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-logo-mark img {
+    filter: brightness(0) invert(1);
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-hero,
+  .facemex-public-seo:not(.seo-home-page) .seo-student-page .seo-student-hero {
+    border-color: #292929 !important;
+    background: #0a0a0a !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-student-page article,
+  .facemex-public-seo:not(.seo-home-page) .seo-student-quickstart,
+  .facemex-public-seo:not(.seo-home-page) .seo-feature-card[class~="bg-white"] {
+    border-color: #2a2a2a !important;
+    background: #121212 !important;
+    box-shadow: none;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-feature-card[class~="bg-white"]:hover {
+    border-color: #484848 !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-feature-icon {
+    border-color: #333 !important;
+    background: #1b1b1b !important;
+    color: #f0f0f0 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="bg-white"] {
+    background-color: #151515 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="bg-slate-50"] {
+    background-color: #101010 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="bg-slate-900"] {
+    border: 1px solid #f5f5f5;
+    background-color: #f5f5f5 !important;
+    color: #101010 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="hover:bg-slate-700"]:hover {
+    background-color: #d7d7d7 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="hover:bg-slate-100"]:hover,
+  .facemex-public-seo:not(.seo-home-page) [class~="hover:bg-slate-200"]:hover {
+    background-color: #222 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) h1,
+  .facemex-public-seo:not(.seo-home-page) h2,
+  .facemex-public-seo:not(.seo-home-page) h3,
+  .facemex-public-seo:not(.seo-home-page) h4 {
+    color: #f5f5f5;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="text-slate-950"],
+  .facemex-public-seo:not(.seo-home-page) [class~="text-slate-900"] {
+    color: #f5f5f5 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="text-slate-800"],
+  .facemex-public-seo:not(.seo-home-page) [class~="text-slate-700"] {
+    color: #dedede !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="text-slate-600"],
+  .facemex-public-seo:not(.seo-home-page) [class~="text-slate-500"] {
+    color: #b6b6b6 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="text-slate-400"] {
+    color: #999 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="hover:text-slate-950"]:hover,
+  .facemex-public-seo:not(.seo-home-page) [class~="hover:text-slate-600"]:hover {
+    color: #fff !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="border-slate-200"],
+  .facemex-public-seo:not(.seo-home-page) [class~="border-slate-300"],
+  .facemex-public-seo:not(.seo-home-page) .seo-student-quickstart {
+    border-color: #2a2a2a !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="hover:border-slate-400"]:hover {
+    border-color: #555 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) [class~="divide-slate-200"] > :not([hidden]) ~ :not([hidden]) {
+    border-color: #2a2a2a !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) a:focus-visible,
+  .facemex-public-seo:not(.seo-home-page) button:focus-visible,
+  .facemex-public-seo:not(.seo-home-page) summary:focus-visible {
+    outline-color: #f5f5f5;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) > footer {
+    border-color: #252525 !important;
+    background: #0a0a0a !important;
+    color: #aaa !important;
   }
 
   .fm-document-page[data-template-variant='technology'] .document-editor .ProseMirror h2 {
