@@ -1,5 +1,6 @@
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { resolveAIEndpointPath } from './aiProxyPath.js';
+import { prepareAIRequestBody } from './aiResponseQuality.js';
 
 export const API_URL =
   import.meta.env.VITE_API_URL ||
@@ -253,9 +254,11 @@ async function request(path: string, options: RequestInit = {}, baseUrl = API_UR
     ...authHeaders,
     ...((options.headers as Record<string, string>) || {}),
   };
+  const preparedBody = prepareAIRequestBody(path, options.body);
 
   const res = await fetch(buildUrl(path, baseUrl), {
     ...options,
+    body: preparedBody,
     credentials: 'include',
     headers: mergedHeaders,
   });

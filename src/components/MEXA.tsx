@@ -140,7 +140,13 @@ export default function MEXA({ embedded = false }: MEXAProps) {
       });
 
       const data = await response.json().catch(() => ({}));
-      const assistantReply = String(data.reply || "I’m ready to help.");
+      if (!response.ok || data?.ok === false) {
+        throw new Error(data?.message || data?.error || "MEXA is temporarily unavailable.");
+      }
+      const assistantReply = String(data.reply || "").trim();
+      if (!assistantReply) {
+        throw new Error("MEXA returned an empty response.");
+      }
 
       const assistantMessage: ChatMessage = {
         id: `${Date.now()}-assistant`,
@@ -171,14 +177,14 @@ export default function MEXA({ embedded = false }: MEXAProps) {
       }
     } catch (error) {
       console.error(error);
-      const fallback: ChatMessage = {
+      const failureMessage: ChatMessage = {
         id: `${Date.now()}-assistant`,
         role: "assistant",
-        content: "I hit a temporary issue, but I’m here and ready to help.",
+        content: "MEXA couldn’t reach an AI provider. Please try again later.",
         createdAt: new Date().toISOString(),
       };
-      pushMessage(fallback);
-      setReply(fallback.content);
+      pushMessage(failureMessage);
+      setReply(failureMessage.content);
       setStatus("idle");
     } finally {
       setIsBusy(false);

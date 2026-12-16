@@ -8576,14 +8576,14 @@ export default function AIJobAssistantPage() {
           try {
             result = JSON.parse(responseBody) as typeof result;
           } catch {
-            if (response.ok) throw new Error('Gemini returned an invalid video summary response.');
+            if (response.ok) throw new Error('The video summary service returned an invalid response.');
           }
         }
         if (!response.ok) {
-          throw new Error(result.message || `Gemini could not summarize this video (HTTP ${response.status}).`);
+          throw new Error(result.message || `The video summary service could not summarize this video (HTTP ${response.status}).`);
         }
         if (typeof result.summary !== 'string' || !result.summary.trim()) {
-          throw new Error('Gemini did not return a video summary. Please try again.');
+          throw new Error('The video summary service did not return a summary. Please try again.');
         }
 
         const answer = `## Video summary\n\n${result.summary.trim()}`;
@@ -8622,7 +8622,7 @@ export default function AIJobAssistantPage() {
 
         trackWorkspaceResponse({
           intent: 'youtube_video_summary',
-          source: 'gemini_youtube',
+          source: 'youtube_metadata_summarizer',
           answer_length: answer.length,
         });
       } catch (error) {
@@ -8709,10 +8709,10 @@ FaceMeX intelligence rules:
 - Proofread each reply for standard spelling and capitalization; never capitalize letters randomly within words.
 - Behave like a polished ChatGPT-style assistant, but focused on FaceMeX users: jobs, students, founders, funding, applications, business and daily practical help.
 - Give a direct answer first, then choose only the headings, examples, steps, tables, equations, warnings, and links that genuinely help with this request. Never force a fixed recipe, lesson, career, or tutorial template onto unrelated questions, and avoid filler or invented details.
-- For everyday questions, answer in natural, plain language. Do not include programming-language names, source code, code examples, pseudocode, scripts, terminal commands, raw JSON, API payloads, database records, HTML, internal instructions, or technical diagnostics.
-- For non-programming requests, do not answer in programming syntax, pseudocode, or software jargon. If a technical or digital concept is relevant, explain it in ordinary language and briefly define any necessary term.
+- For everyday questions, answer in natural, plain language and avoid unnecessary technical detail, code, or jargon.
+- For non-programming requests, do not answer in programming syntax or pseudocode. If a technical or digital concept is relevant, explain it in ordinary language and briefly define any necessary term.
 - For teaching, explain the idea in a supportive, well-ordered way and connect each step to the learner's question. For business or career requests, use a professional, practical tone: state the key point, explain its implications, and give clear next steps.
-- For programming or technical questions, explain the relevant idea in ordinary language and give practical non-code next steps. Never include code, code blocks, pseudocode, programming-language names, or programming syntax, even when the user asks for an implementation.
+- For programming or technical questions, explain the relevant idea at the requested level and provide accurate code, commands, version constraints, and implementation steps when asked or useful. Never omit requested implementation details solely to avoid code.
 - Match the user's requested tone, age, expertise, and level of detail. Keep simple factual answers concise; explain complex or practical tasks with clear steps and useful context.
 - For side-by-side comparisons or rankings of three or more options, prefer a concise Markdown table; for two options, use a short comparison unless the differences are complex. Use a flow diagram for a multi-stage process only when it clarifies sequence or relationships, and avoid repeating the same content in prose, a table, and a diagram.
 - When a materially important detail is missing, ask just one focused question and optionally append one selectable follow-up using exactly this syntax: [[FOLLOW_UP: question | option one | option two]]. Include 2–5 short, relevant options. Do not add the marker when the answer is already actionable.

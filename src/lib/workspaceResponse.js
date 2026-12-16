@@ -132,7 +132,7 @@ ${WORKSPACE_MODE_GUIDANCE[mode]}
 RESPONSE REQUIREMENTS:
 - Answer the user's actual request directly, then make the most useful next action clear. Do not force a mode-specific template onto unrelated questions.
 - Use only facts supplied by the user or available in verified FaceMeX results. Preserve exact values and clearly state uncertainty.
-- Use natural, readable language. Do not include programming-language names, source code, code examples, pseudocode, scripts, terminal commands, or programmer syntax. Explain digital or technical topics in plain language and provide practical non-code actions instead.
+- Use natural, readable language. For programming or technical requests, provide accurate code, commands, and implementation details when asked or useful. For non-technical requests, avoid unnecessary code or jargon.
 - FaceMeX-rendered interactive activities, instructional cards, and diagrams may be used when they materially help; never expose raw implementation details or unsupported structured data.
 - Ask one focused question only when essential information is missing; otherwise proceed with a reasonable, clearly stated assumption.`;
 }
@@ -1223,18 +1223,33 @@ function isMachineResponseJson(text) {
 }
 
 function normalizeRepeatedCurrencyMarkers(text) {
-  const withLocalCurrencyNormalized = String(text).replace(/R\s*\$+(?=\s*\d)/gi, 'R');
-  const normalizeText = (value) => value.replace(
-    /(?:R\s*){2,}|R\s*\$+|\$\s*R|\$\s*\$+(?=\s*\d)/gi,
-    (marker) => /R/i.test(marker) ? 'R' : '$',
-  );
+  const source = String(text);
+  const protectedSegments = [];
+  let marker = '\uE000FACEMEX_PROTECTED_';
+  while (source.includes(marker)) marker += '_';
+  const protectedPattern = /```[\s\S]*?```|`[^`\n]*`|\[[^\]\n]+\]\(https?:\/\/[^)\n]+\)|https?:\/\/[^\s<>()]+|\[(?:\^?[A-Za-z0-9._:$-]+)\]/g;
+  const protectedSource = source.replace(protectedPattern, (segment) => {
+    const index = protectedSegments.push(segment) - 1;
+    return `${marker}${index}\uE001`;
+  });
+  const normalizeText = (value) => value
+    .replace(/R\s*\$+(?=\s*\d)/g, 'R')
+    .replace(
+      /(?:R\s*){2,}|R\s*\$+|\$\s*R|\$\s*\$+(?=\s*\d)/g,
+      (currencyMarker) => currencyMarker.includes('R') ? 'R' : '$',
+    );
   const mathPattern = /(\$\$(?=[^$]*(?:[=+\-*/^_×÷√]|\\[a-zA-Z]+))[^$]*?\$\$(?!\s*\d)|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\])/g;
-  return withLocalCurrencyNormalized.split(mathPattern).map((part, index) =>
+  const normalized = protectedSource.split(mathPattern).map((part, index) =>
     index % 2 === 1 ? part : normalizeText(part)
   ).join('');
+  const markerPattern = new RegExp(`${marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+)\\uE001`, 'g');
+  return normalized.replace(markerPattern, (token, index) =>
+    protectedSegments[Number(index)] || token
+  );
 }
 
 export function normalizeWorkspaceAnswerForDisplay(answer, prompt = '') {
+  const preserveTechnicalContent = isExplicitTechnicalRequest(prompt);
   let text = normalizeRepeatedCurrencyMarkers(String(answer || '').trim());
   if (!text) return text;
   text = text.replace(
@@ -1277,20 +1292,22 @@ export function normalizeWorkspaceAnswerForDisplay(answer, prompt = '') {
       CODE_LANGUAGE_PATTERN.test(language) &&
       /^(?:js|javascript|jsx|ts|typescript|tsx|py|python|java|c|cpp|csharp|cs|go|rust|php|ruby|swift|kotlin|sql|html|css|json|bash|sh|shell|powershell|yaml|yml|xml|jsonc)$/.test(language)
     ) || CODE_SYNTAX_PATTERN.test(body);
-    return isCode ? '' : block;
+    return !preserveTechnicalContent && isCode ? '' : block;
   });
   text = stripInternalStructuredObjects(text);
-  text = text.replace(/`([^`\n]+)`/g, (inlineCode, body) =>
-    CODE_SYNTAX_PATTERN.test(body) ? '' : inlineCode
-  );
-  text = text
-    .split(/\n{2,}/)
-    .filter((paragraph) => !(
-      CODE_SYNTAX_PATTERN.test(paragraph) ||
-      paragraph.split('\n').some((line) => CODE_LINE_PATTERN.test(line))
-    ))
-    .join('\n\n')
-    .replace(/<\/?[a-z][^>]*>/gi, '');
+  if (!preserveTechnicalContent) {
+    text = text.replace(/`([^`\n]+)`/g, (inlineCode, body) =>
+      CODE_SYNTAX_PATTERN.test(body) ? '' : inlineCode
+    );
+    text = text
+      .split(/\n{2,}/)
+      .filter((paragraph) => !(
+        CODE_SYNTAX_PATTERN.test(paragraph) ||
+        paragraph.split('\n').some((line) => CODE_LINE_PATTERN.test(line))
+      ))
+      .join('\n\n')
+      .replace(/<\/?[a-z][^>]*>/gi, '');
+  }
   if (!text.trim()) {
     return 'I can describe the solution in plain language. Please ask for a step-by-step explanation.';
   }
