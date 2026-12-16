@@ -41,10 +41,10 @@ export type SeoArticle = {
 export const seoLandingPages: SeoLandingPage[] = [
   {
     path: '/',
-    title: 'FaceMeX — AI Learning, Career Development & Opportunities',
-    description: 'Discover FaceMeX, an AI-powered learning and career development platform for students, graduates and job seekers. Learn new concepts, prepare CVs, practise interviews, and explore job opportunities with practical AI-supported tools.',
-    heading: 'FaceMeX — AI learning and career preparation',
-    introduction: 'FaceMeX is a South African AI-powered learning and career preparation platform for students, graduates and job seekers. Learn new concepts, develop practical skills, discover opportunities, prepare your CV and practise for interviews with AI-supported tools.',
+    title: 'FaceMeX | AI Learning Workspace for Students and Teachers',
+    description: 'Explore FaceMeX, an AI-powered learning workspace helping students understand difficult concepts and supporting teachers with learning and classroom preparation.',
+    heading: 'Learn. Understand. Move Forward.',
+    introduction: 'FaceMeX is an AI-powered learning workspace designed to help students understand difficult concepts and support teachers with clearer, more focused learning and teaching.',
     sections: [
       {
         heading: 'Learn by asking and practising',
