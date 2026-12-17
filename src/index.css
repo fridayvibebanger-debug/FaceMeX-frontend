@@ -1587,6 +1587,28 @@
     background: rgba(10, 10, 10, 0.94) !important;
   }
 
+  .facemex-public-seo:not(.seo-home-page) .seo-header nav a {
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0.65rem 1rem;
+    font-weight: 500;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-header nav a:hover {
+    background: #1b1b1b;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-header nav a:last-child {
+    border-color: #f5f5f5;
+    background: #f5f5f5 !important;
+    color: #101010 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-header nav a:last-child:hover {
+    background: #d9d9d9 !important;
+  }
+
   .facemex-public-seo:not(.seo-home-page) .seo-header a,
   .facemex-public-seo:not(.seo-home-page) footer a {
     color: #ededed;
@@ -1599,6 +1621,14 @@
 
   .facemex-public-seo:not(.seo-home-page) .seo-logo-mark img {
     filter: brightness(0) invert(1);
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-student-quickstart-link:hover {
+    color: #f5f5f5;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) .seo-student-quickstart-link .text-blue-400 {
+    color: #e4e4e4 !important;
   }
 
   .facemex-public-seo:not(.seo-home-page) .seo-hero,
@@ -1638,6 +1668,42 @@
     border: 1px solid #f5f5f5;
     background-color: #f5f5f5 !important;
     color: #101010 !important;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) main a[class~="bg-slate-900"] {
+    min-height: 3.1rem;
+    justify-content: center;
+    gap: 0.55rem;
+    border-radius: 999px;
+    padding: 0.8rem 1.35rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) main a[class~="hover:bg-slate-100"],
+  .facemex-public-seo:not(.seo-home-page) main a[class~="border-slate-300"] {
+    display: inline-flex;
+    min-height: 3.1rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    border: 1px solid #3a3a3a;
+    border-radius: 999px;
+    background: transparent;
+    padding: 0.8rem 1.35rem;
+    color: #e8e8e8 !important;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+
+  .facemex-public-seo:not(.seo-home-page) main a[class~="hover:bg-slate-100"]:hover,
+  .facemex-public-seo:not(.seo-home-page) main a[class~="border-slate-300"]:hover {
+    background: #1c1c1c !important;
+    border-color: #555 !important;
   }
 
   .facemex-public-seo:not(.seo-home-page) [class~="hover:bg-slate-700"]:hover {
