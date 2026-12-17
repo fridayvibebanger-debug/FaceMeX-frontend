@@ -62,6 +62,7 @@ function createHomeSchema(origin) {
           url: `${origin}/facemex-logo.png`,
         },
         description: 'A South African AI-powered learning and career preparation platform for students, graduates and job seekers.',
+        areaServed: { '@type': 'Country', name: 'South Africa' },
       },
       {
         '@type': 'WebSite',
@@ -69,6 +70,7 @@ function createHomeSchema(origin) {
         name: 'FaceMeX',
         alternateName: 'FaceMeX AI',
         url: `${origin}/`,
+        inLanguage: 'en-ZA',
         description: 'A South African AI-powered platform for learning, career development, job discovery, CV preparation and interview practice.',
         publisher: { '@id': `${origin}/#organization` },
       },
