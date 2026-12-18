@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   isTierAtLeast,
   resolveSubscriptionTier,
+  resolveWorkspaceAccessTier,
   resolveTeacherSubscriptionPlan,
 } from './subscriptionEntitlements.js';
 
@@ -80,6 +81,23 @@ test('keeps tier hierarchy consistent for frontend and server checks', () => {
   assert.equal(isTierAtLeast('pro', 'pro'), true);
   assert.equal(isTierAtLeast('business', 'pro'), true);
   assert.equal(isTierAtLeast('plus', 'pro'), false);
+});
+
+test('grants invited learners Pro access without elevating their teacher role', () => {
+  const profile = {
+    tier: 'free',
+    is_active: true,
+    subscription_plan: null,
+    subscription_status: null,
+  };
+  assert.equal(resolveWorkspaceAccessTier(profile, 'free', true), 'pro');
+  assert.equal(resolveTeacherSubscriptionPlan(profile), null);
+});
+
+test('teacher learner access never downgrades a separately paid tier', () => {
+  assert.equal(resolveWorkspaceAccessTier({ tier: 'business' }, 'business', true), 'business');
+  assert.equal(resolveWorkspaceAccessTier({ tier: 'plus' }, 'plus', true), 'pro');
+  assert.equal(resolveWorkspaceAccessTier({ tier: 'free' }, 'free', false), 'free');
 });
 
 test('grants teacher workspace access only for an active, unexpired teacher plan', () => {

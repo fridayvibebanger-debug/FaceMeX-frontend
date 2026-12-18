@@ -3,7 +3,7 @@ import { api } from '@/lib/api';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
 import {
   isTierAtLeast,
-  resolveSubscriptionTier,
+  resolveWorkspaceAccessTier,
   resolveTeacherSubscriptionPlan,
   type TeacherSubscriptionPlan,
 } from '@/lib/subscriptionEntitlements.js';
@@ -17,6 +17,7 @@ interface UserState {
   avatar: string;
   tier: Tier;
   teacherPlan: TeacherSubscriptionPlan | null;
+  teacherLearnerAccess: boolean;
   hasSponsoredTeacherAI: boolean;
   addons: { verified: boolean };
   mode: 'social' | 'professional';
@@ -57,6 +58,7 @@ export const useUserStore = create<UserState>((set, get) => ({
   avatar: '',
   tier: 'free',
   teacherPlan: null,
+  teacherLearnerAccess: false,
   hasSponsoredTeacherAI: false,
   addons: { verified: false },
   mode: (typeof window !== 'undefined' && (localStorage.getItem('faceme_mode') as any)) === 'professional' ? 'professional' : 'social',
@@ -66,6 +68,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     let me: Record<string, any> | null = null;
     let authUser: { id: string; email?: string; user_metadata?: Record<string, any> } | null = null;
     let profile: SubscriptionProfile | null = null;
+    let teacherLearnerAccess = false;
     let hasSponsoredTeacherAI = false;
 
     try {
@@ -89,6 +92,18 @@ export const useUserStore = create<UserState>((set, get) => ({
               .maybeSingle();
             if (profileError) throw profileError;
             profile = profileData as SubscriptionProfile | null;
+
+            try {
+              const { data: teacherAccess, error: teacherAccessError } = await getSupabaseClient()
+                .rpc('facemex_has_active_teacher_learner_access');
+              if (teacherAccessError) throw teacherAccessError;
+              teacherLearnerAccess = teacherAccess === true;
+            } catch (error) {
+              const code = error && typeof error === 'object' && 'code' in error
+                ? String(error.code)
+                : 'teacher_learner_access_check_failed';
+              console.error('FaceMeX could not verify teacher-sponsored learner access', { code });
+            }
           }
         } catch (error) {
           const code = error && typeof error === 'object' && 'code' in error
@@ -114,7 +129,7 @@ export const useUserStore = create<UserState>((set, get) => ({
 
       const profileName = profile?.display_name || authUser?.user_metadata?.full_name;
       const profileAvatar = profile?.avatar_url || authUser?.user_metadata?.avatar_url;
-      const resolvedTier = resolveSubscriptionTier(profile, me?.tier || 'free');
+      const resolvedTier = resolveWorkspaceAccessTier(profile, me?.tier || 'free', teacherLearnerAccess);
       const resolvedName = profileName || me?.name || authUser?.email?.split('@')[0] || '';
 
       set({
@@ -123,6 +138,7 @@ export const useUserStore = create<UserState>((set, get) => ({
         avatar: profileAvatar || me?.avatar || '',
         tier: resolvedTier,
         teacherPlan: resolveTeacherSubscriptionPlan(profile),
+        teacherLearnerAccess,
         hasSponsoredTeacherAI,
         addons: me?.addons || { verified: false },
         mode: me?.mode === 'professional' ? 'professional' : 'social',
