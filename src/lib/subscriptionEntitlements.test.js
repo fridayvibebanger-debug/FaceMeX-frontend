@@ -124,9 +124,11 @@ test('grants both supported teacher learner plans', () => {
   }
 });
 
-test('resolves the designated full-access profile as Exclusive with the 50-learner plan', () => {
+test('resolves the full lifetime entitlement and 50-learner Teachers Plan together', () => {
   const profile = {
     tier: 'exclusive',
+    membership: 'exclusive',
+    subscription_tier: 'exclusive',
     is_pro: true,
     is_active: true,
     subscription_plan: 'teacher_50_learners',

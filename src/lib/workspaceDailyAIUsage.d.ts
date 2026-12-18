@@ -7,7 +7,8 @@ export interface WorkspaceAIUsageStorage {
 
 export function getWorkspaceDailyAIUsageLimit(
   tier: string | null | undefined,
-  hasTeacherPlan?: boolean
+  hasTeacherPlan?: boolean,
+  hasSponsoredTeacherAccess?: boolean
 ): number | null;
 export function getWorkspaceDailyAIUsageDay(now?: Date | number): string;
 export function getWorkspaceDailyAIUsageKey(
