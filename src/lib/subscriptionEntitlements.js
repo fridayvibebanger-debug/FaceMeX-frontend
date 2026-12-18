@@ -76,6 +76,16 @@ export function resolveSubscriptionTier(profile, fallbackTier = 'free', now = Da
   return storedTier || fallback;
 }
 
+export function resolveWorkspaceAccessTier(
+  profile,
+  fallbackTier = 'free',
+  hasActiveTeacherLearnerAccess = false,
+  now = Date.now()
+) {
+  const tier = resolveSubscriptionTier(profile, fallbackTier, now);
+  return hasActiveTeacherLearnerAccess && !isTierAtLeast(tier, 'pro') ? 'pro' : tier;
+}
+
 export function isTierAtLeast(tier, minimumTier) {
   const current = normalizeTier(tier) || 'free';
   const minimum = normalizeTier(minimumTier) || 'free';

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   isTierAtLeast,
   resolveSubscriptionTier,
+  resolveWorkspaceAccessTier,
   resolveTeacherSubscriptionPlan,
 } from './subscriptionEntitlements.js';
 
@@ -82,6 +83,23 @@ test('keeps tier hierarchy consistent for frontend and server checks', () => {
   assert.equal(isTierAtLeast('plus', 'pro'), false);
 });
 
+test('grants invited learners Pro access without elevating their teacher role', () => {
+  const profile = {
+    tier: 'free',
+    is_active: true,
+    subscription_plan: null,
+    subscription_status: null,
+  };
+  assert.equal(resolveWorkspaceAccessTier(profile, 'free', true), 'pro');
+  assert.equal(resolveTeacherSubscriptionPlan(profile), null);
+});
+
+test('teacher learner access never downgrades a separately paid tier', () => {
+  assert.equal(resolveWorkspaceAccessTier({ tier: 'business' }, 'business', true), 'business');
+  assert.equal(resolveWorkspaceAccessTier({ tier: 'plus' }, 'plus', true), 'pro');
+  assert.equal(resolveWorkspaceAccessTier({ tier: 'free' }, 'free', false), 'free');
+});
+
 test('grants teacher workspace access only for an active, unexpired teacher plan', () => {
   const profile = {
     subscription_plan: 'teacher_30_learners',
@@ -104,4 +122,17 @@ test('grants both supported teacher learner plans', () => {
       subscription_expires_at: '2027-01-01T00:00:00.000Z',
     }, now), plan);
   }
+});
+
+test('resolves the designated full-access profile as Exclusive with the 50-learner plan', () => {
+  const profile = {
+    tier: 'exclusive',
+    is_pro: true,
+    is_active: true,
+    subscription_plan: 'teacher_50_learners',
+    subscription_status: 'lifetime',
+    subscription_expires_at: null,
+  };
+  assert.equal(resolveSubscriptionTier(profile), 'exclusive');
+  assert.equal(resolveTeacherSubscriptionPlan(profile), 'teacher_50_learners');
 });
