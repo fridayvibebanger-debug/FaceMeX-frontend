@@ -43,8 +43,8 @@ export const seoLandingPages: SeoLandingPage[] = [
     path: '/',
     title: 'FaceMeX | AI Learning Workspace for Students and Teachers',
     description: 'Explore FaceMeX, an AI-powered learning workspace helping students understand difficult concepts and supporting teachers with learning and classroom preparation.',
-    heading: 'Learn. Understand. Move Forward.',
-    introduction: 'FaceMeX is an AI-powered learning workspace designed to help students understand difficult concepts and support teachers with clearer, more focused learning and teaching.',
+    heading: 'Learn, understand and create more with FaceMeX.',
+    introduction: 'An AI-powered workspace designed to support learning, teaching, document assistance and professional development.',
     sections: [
       {
         heading: 'Learn by asking and practising',
