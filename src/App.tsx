@@ -80,7 +80,7 @@ import { getAuthenticatedReturnTo } from '@/lib/authReturnTo';
 const AiUtilsTest = lazy(() => import('./pages/AiUtilsTest'));
 const CareerAIPage = lazy(() => import('./pages/CareerAIPage'));
 const PublicSeoPage = lazy(() => import('./pages/PublicSeoPage'));
-import { getSeoMetadata, isPublicSeoPath, SEO_SITE_ORIGIN } from './lib/seo';
+import { getSeoImage, getSeoMetadata, isPublicSeoPath, SEO_SITE_ORIGIN } from './lib/seo';
 const PracticalLabLibrary = lazy(() => import('./pages/PracticalLabLibrary'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const ConnectPage = lazy(() => import('./pages/ConnectPage'));
@@ -293,6 +293,8 @@ function PageSeoMetadata() {
   useEffect(() => {
     const pagePath = location.pathname.replace(/\/+$/, '') || '/';
     const { title, description, canonical, indexable } = getSeoMetadata(pagePath);
+    const seoImage = getSeoImage(pagePath);
+    const absoluteSeoImage = `${SEO_SITE_ORIGIN}${seoImage.path}`;
     const finalTitle = pagePath === '/ai/job-assistant'
       ? 'FaceMeX AI Workspace'
       : pagePath.startsWith('/projects/')
@@ -318,12 +320,12 @@ function PageSeoMetadata() {
     setMeta('meta[property="og:description"]', 'property', 'og:description', finalDescription);
     setMeta('meta[property="og:type"]', 'property', 'og:type', pagePath.startsWith('/resources/') ? 'article' : 'website');
     setMeta('meta[property="og:site_name"]', 'property', 'og:site_name', 'FaceMeX');
-    setMeta('meta[property="og:image"]', 'property', 'og:image', `${SEO_SITE_ORIGIN}/facemex-logo.png`);
-    setMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', 'FaceMeX');
-    setMeta('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary');
+    setMeta('meta[property="og:image"]', 'property', 'og:image', absoluteSeoImage);
+    setMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', seoImage.alt);
+    setMeta('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image');
     setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', finalTitle);
     setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', finalDescription);
-    setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', `${SEO_SITE_ORIGIN}/facemex-logo.png`);
+    setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', absoluteSeoImage);
     if (finalCanonical) {
       setMeta('meta[property="og:url"]', 'property', 'og:url', finalCanonical);
     } else {
