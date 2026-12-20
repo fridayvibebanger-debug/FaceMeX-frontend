@@ -47,6 +47,12 @@ export function resolveSubscriptionTier(
   fallbackTier?: string | null,
   now?: number
 ): EntitlementTier;
+export function resolveWorkspaceAccessTier(
+  profile: SubscriptionProfile | null | undefined,
+  fallbackTier?: string | null,
+  hasActiveTeacherLearnerAccess?: boolean,
+  now?: number
+): EntitlementTier;
 
 export function isTierAtLeast(tier: string | null | undefined, minimumTier: string): boolean;
 export function resolveTeacherSubscriptionPlan(

@@ -5,38 +5,6 @@ export function getSeoCanonicalUrl(path: string) {
   return `${SEO_SITE_ORIGIN}${normalizedPath === '/' ? '/' : `${normalizedPath}/`}`;
 }
 
-export function getSeoImage(path: string) {
-  const normalizedPath = path.toLowerCase();
-  if (normalizedPath === '/') {
-    return {
-      path: '/facemex-showcase/workspace-tools.webp',
-      alt: 'FaceMeX workspace with conversation and learning tools',
-    };
-  }
-  if (normalizedPath.includes('image')) {
-    return {
-      path: '/facemex-showcase/image-analysis.webp',
-      alt: 'FaceMeX image analysis conversation',
-    };
-  }
-  if (normalizedPath.includes('career') || normalizedPath.includes('job') || normalizedPath.includes('cv') || normalizedPath.includes('interview')) {
-    return {
-      path: '/facemex-showcase/cv-creation.webp',
-      alt: 'FaceMeX AI-assisted CV creation workspace',
-    };
-  }
-  if (normalizedPath.includes('about')) {
-    return {
-      path: '/facemex-showcase/workspace-tools.webp',
-      alt: 'FaceMeX conversational workspace and available tools',
-    };
-  }
-  return {
-    path: '/facemex-showcase/pdf-chat.webp',
-    alt: 'FaceMeX PDF Chat learning workspace',
-  };
-}
-
 export type SeoSection = {
   heading: string;
   paragraphs: string[];
@@ -74,37 +42,38 @@ export const seoLandingPages: SeoLandingPage[] = [
   {
     path: '/',
     title: 'FaceMeX | AI Learning Workspace for Students and Teachers',
-    description: 'Discover FaceMeX, an AI-powered learning workspace for students and teachers. Explore AI study support, PDF Chat, document creation and image analysis in Tzaneen, South Africa.',
-    heading: 'Learn, understand and create more with FaceMeX.',
-    introduction: 'An AI-powered workspace designed to support learning, teaching, document assistance and professional development.',
+    description: 'Explore FaceMeX, an AI-powered learning workspace helping students understand difficult concepts and supporting teachers with learning and classroom preparation.',
+    heading: 'Learn. Understand. Move Forward.',
+    introduction: 'FaceMeX is an AI-powered learning workspace designed to help students understand difficult concepts and support teachers with clearer, more focused learning and teaching.',
     sections: [
       {
-        heading: 'AI learning workspace in Tzaneen and across South Africa',
-        paragraphs: ['FaceMeX gives learners and educators in Tzaneen, Limpopo, and across South Africa a focused place to ask questions, work through study material and prepare useful documents. Use AI responses as assistance and check important information against trusted sources.'],
-        bullets: ['Ask follow-up questions in a conversational workspace.', 'Explore study documents with PDF Chat.', 'Prepare CVs and documents with AI-assisted writing tools.'],
+        heading: 'Learn by asking and practising',
+        paragraphs: ['Ask the AI assistant to explain a difficult topic, structure revision notes, or help you think through a learning task. The Practical Lab provides guided, hands-on activities across science, mathematics and environmental studies.'],
+        bullets: ['Ask follow-up questions in a conversation.', 'Use Watch lessons to find learning videos and request lesson summaries.', 'Use Practical Lab activities to explore a concept step by step.'],
       },
       {
-        heading: 'Learning and teaching support in Limpopo',
-        paragraphs: ['Students can use the workspace to ask about challenging concepts and study documents. Teachers can choose Teacher mode for teaching and classroom preparation support. FaceMeX responses can be incomplete or incorrect, so review them before relying on them.'],
+        heading: 'Prepare for work and opportunities',
+        paragraphs: ['FaceMeX includes tools to explore jobs, prepare CV and application material, and practise interview answers. Job details and application destinations can change, so check the original source before sharing personal information or applying.'],
+        bullets: ['Explore job opportunities and relevant application sources.', 'Get assistance with CVs, cover letters and professional documents.', 'Practise interview questions with context from the role you are preparing for.'],
       },
       {
-        heading: 'AI-powered document assistance',
-        paragraphs: ['Use FaceMeX tools to draft and edit CVs and other documents, preview PDF output, and ask questions about images. Review the finished work carefully and make sure personal details and claims are accurate.'],
+        heading: 'A practical assistant, not a source of guarantees',
+        paragraphs: ['AI responses can be incomplete or incorrect. Use them as a starting point, verify important facts with authoritative sources, and make decisions using your own judgement. FaceMeX does not guarantee grades, admission or employment.'],
       },
     ],
     faqs: [
-      { question: 'What can I use FaceMeX for?', answer: 'FaceMeX offers a conversational AI workspace, PDF Chat for study documents, CV and document tools, and image analysis to support learning and professional preparation.' },
-      { question: 'Can teachers use FaceMeX?', answer: 'Teachers can choose Teacher mode for teaching and classroom preparation support. The mode provides context for AI responses and does not guarantee a particular educational outcome.' },
-      { question: 'Is FaceMeX available in Tzaneen and Limpopo?', answer: 'FaceMeX is an online workspace that can be accessed by users in Tzaneen, Limpopo and elsewhere in South Africa, subject to account and feature availability.' },
+      { question: 'What can I use FaceMeX for?', answer: 'FaceMeX provides an AI assistant for learning and everyday work, plus tools for lesson summaries, practical activities, job discovery, CV and document preparation, and interview practice.' },
+      { question: 'Does FaceMeX guarantee a job or a particular result?', answer: 'No. FaceMeX offers assistance and tools, but does not guarantee employment, grades, admission or any other outcome.' },
+      { question: 'Should I verify information from the AI assistant?', answer: 'Yes. AI-generated information may be inaccurate or out of date. Verify important information, especially job details, deadlines, requirements and application destinations.' },
     ],
-    cta: 'Try FaceMeX',
+    cta: 'Try FaceMeX AI',
   },
   {
     path: '/ai-for-students',
-    title: 'AI for Students | Study & Build Your Career | FaceMeX',
-    description: 'FaceMeX helps students understand difficult topics, study for exams, prepare career documents, practise interviews and explore jobs and opportunities.',
+    title: 'AI for Students in South Africa | FaceMeX',
+    description: 'Study with AI support from FaceMeX: clarify difficult topics, organise revision and practise, then explore CV, interview and job-search tools in South Africa.',
     heading: 'AI for Students',
-    introduction: 'Learn, understand, prepare and build. FaceMeX brings AI learning support together with practical tools for career preparation and opportunity discovery. Ask about a topic, work through what you do not understand, then use the workspace tools to prepare for your next step.',
+    introduction: 'Learn, understand, prepare and build. For students in South Africa, FaceMeX brings AI learning support together with practical tools for career preparation and opportunity discovery. Ask about a topic, work through what you do not understand, then use the workspace tools to prepare for your next step.',
     sections: [
       {
         heading: 'Use FaceMeX to study',
@@ -140,10 +109,10 @@ export const seoLandingPages: SeoLandingPage[] = [
   },
   {
     path: '/ai-study-assistant',
-    title: 'AI Study Assistant for Students | FaceMeX',
-    description: 'Use the FaceMeX AI study assistant to clarify concepts, organise revision, summarise material you provide and practise learning step by step.',
+    title: 'AI Study Assistant for South African Students | FaceMeX',
+    description: 'Ask study questions, clarify course concepts, organise revision and practise with FaceMeX. Check AI answers against your South African course and institution guidance.',
     heading: 'A study assistant for questions, notes and practice',
-    introduction: 'A useful study session starts with a specific question. FaceMeX can help explain a topic, organise notes from material you provide and create practice prompts that help you check your understanding.',
+    introduction: 'A useful study session starts with a specific question. FaceMeX can help explain a topic, organise notes from material you provide and create practice prompts that help you check your understanding alongside your course and institution guidance in South Africa.',
     sections: [
       { heading: 'Ask focused questions', paragraphs: ['Include the subject, topic, level and the exact step that is difficult. If an answer is too broad, ask for one example, a simpler explanation or a check of your reasoning.'] },
       { heading: 'Use summaries as a study aid', paragraphs: ['Provide the text, notes or transcript you want to work with. Ask for key ideas, terms and a short recap. A summary is a study aid, not a substitute for the original material; verify it against the source.'] },
@@ -158,10 +127,10 @@ export const seoLandingPages: SeoLandingPage[] = [
   },
   {
     path: '/student-career-guidance',
-    title: 'Career Guidance for Students | FaceMeX',
-    description: 'Explore career ideas, skills, job opportunities, CV preparation and interview practice with FaceMeX tools for learning and career planning.',
+    title: 'Career Guidance for Students in South Africa | FaceMeX',
+    description: 'Explore career ideas, skills, job-search steps, CV preparation and interview practice with FaceMeX tools for students and graduates in South Africa.',
     heading: 'Career guidance that starts with your interests',
-    introduction: 'Career planning is a process of exploring possibilities, learning what different roles involve and choosing practical next steps. FaceMeX can help you organise that exploration without deciding your future for you.',
+    introduction: 'For students and graduates in South Africa, career planning means exploring possibilities, learning what different roles involve and choosing practical next steps. FaceMeX can help you organise that exploration without deciding your future for you.',
     sections: [
       { heading: 'Explore roles and skills', paragraphs: ['Describe subjects you enjoy, activities you are good at and the kinds of problems you like solving. Ask for possible career areas and the skills or questions you could research next. Treat suggestions as starting points, not a definitive assessment.'] },
       { heading: 'Prepare application materials', paragraphs: ['Use the CV and document tools to draft or improve professional material. Check every detail for accuracy, tailor it to the opportunity and do not include claims or experience you cannot support.'] },
@@ -176,10 +145,10 @@ export const seoLandingPages: SeoLandingPage[] = [
   },
   {
     path: '/online-learning',
-    title: 'Online Learning and AI Study Tools | FaceMeX',
-    description: 'FaceMeX combines conversational AI study support, lesson summaries and practical activities to help learners work through topics at their own pace.',
+    title: 'Online Learning Tools for South African Students | FaceMeX',
+    description: 'Use FaceMeX AI study support, lesson summaries and guided activities to work through course topics alongside your learning materials in South Africa.',
     heading: 'Online learning support that keeps you involved',
-    introduction: 'Digital learning works best when it helps you engage with a subject rather than only consume information. FaceMeX combines an AI assistant with tools for lesson review and guided practice.',
+    introduction: 'Digital learning works best when it helps you engage with a subject rather than only consume information. FaceMeX gives learners in South Africa an AI assistant alongside tools for lesson review and guided practice.',
     sections: [
       { heading: 'Ask, review and revisit', paragraphs: ['Use the assistant to ask follow-up questions about a concept, request a structured explanation or revisit a point from your notes. Keep the original course or lesson as the authority for what you need to learn.'] },
       { heading: 'Work from learning material', paragraphs: ['Watch lessons helps you find video learning content and work with lesson information you provide. You can ask for a recap or revision notes, then compare them with the lesson itself.'] },
@@ -194,10 +163,10 @@ export const seoLandingPages: SeoLandingPage[] = [
   },
   {
     path: '/ai-career-assistant',
-    title: 'AI Career Assistant for CVs and Interviews | FaceMeX',
-    description: 'Use FaceMeX career tools to explore roles, find job opportunities, prepare CVs and documents, and practise for interviews.',
+    title: 'AI Career Assistant for South African Job Seekers | FaceMeX',
+    description: 'Prepare CVs and interview answers, explore roles and organise job-search steps with FaceMeX. Verify South African vacancies with the original employer source.',
     heading: 'Practical AI assistance for career preparation',
-    introduction: 'FaceMeX brings career-related help into an AI workspace. Ask for support exploring roles, preparing application material or practising interview responses, while keeping your decisions and final checks in your hands.',
+    introduction: 'FaceMeX brings career-related help into an AI workspace for South African job seekers. Ask for support exploring roles, preparing application material or practising interview responses, while keeping your decisions and final checks in your hands.',
     sections: [
       { heading: 'Explore opportunities carefully', paragraphs: ['The workspace can help you search for jobs and understand information about a listing. Confirm that the vacancy is current and use a verified employer or official application destination before sharing personal information.'] },
       { heading: 'Improve your CV and documents', paragraphs: ['Use CV and document features to draft, organise or refine material. Check names, dates, qualifications and contact details carefully, and ensure every statement is accurate and relevant.'] },
@@ -231,9 +200,9 @@ export const seoLandingPages: SeoLandingPage[] = [
   {
     path: '/about',
     title: 'About FaceMeX | AI Learning and Career Workspace',
-    description: 'Learn about FaceMeX, an AI learning and career workspace serving students and teachers in Tzaneen, Limpopo and across South Africa.',
+    description: 'Learn about FaceMeX, a South African AI-powered platform helping students, graduates and job seekers build skills and prepare for work.',
     heading: 'About FaceMeX',
-    introduction: 'FaceMeX is an AI-powered learning and career workspace for students and teachers. The online platform supports learners and educators in Tzaneen, Limpopo and across South Africa with conversational study support, document tools and professional preparation.',
+    introduction: 'FaceMeX is a South African AI-powered learning and career preparation platform for students, graduates and job seekers. It combines AI learning support and practical activities with job discovery, CV and document preparation, and interview practice.',
     sections: [
       { heading: 'What the workspace includes', paragraphs: ['The current workspace includes AI conversations, learning and lesson support, Practical Lab activities, job discovery, project conversations, CV and document assistance, and interview preparation. Feature availability may vary by account plan.'] },
       { heading: 'How to use AI responses', paragraphs: ['AI output is generated assistance, not authoritative advice. Review responses, confirm important information with suitable sources and use your own judgement before taking action.'] },
@@ -325,8 +294,8 @@ export const seoArticles: SeoArticle[] = [
   },
   {
     slug: 'how-ai-can-help-job-seekers',
-    title: 'How AI Can Help Job Seekers | FaceMeX',
-    description: 'Learn how AI can help organise a job search, tailor truthful application material and practise interviews—plus what to verify.',
+    title: 'How AI Can Help Job Seekers in South Africa | FaceMeX',
+    description: 'Learn how AI can support a South African job search, improve truthful application materials and practise interviews—plus what to verify.',
     heading: 'How AI can help job seekers',
     introduction: 'AI can help organise parts of a job search, from clarifying a role’s requirements to practising interview answers. It cannot verify every vacancy or replace your judgement about an opportunity.',
     updated: '2026-10-07',

@@ -1,10 +1,12 @@
 # FaceMeX
 
-> FaceMeX is an AI-powered learning and career-preparation platform for students, graduates, and job seekers.
+> FaceMeX is a South African AI-powered learning and career-preparation workspace for students, teachers, graduates, and job seekers.
 
-FaceMeX combines AI-supported learning conversations and practical activities with job discovery, CV and document preparation, and interview practice. Some workspace features require an account and sign-in.
+FaceMeX combines AI-supported study conversations and practical learning activities with job discovery, CV and document preparation, and interview practice. Some workspace features require an account and sign-in.
 
-AI responses may be incomplete or incorrect. Verify important facts with trusted sources. Job listings and application details can change; confirm them with the employer or original source.
+For South African students, FaceMeX provides study support, revision tools, and career-preparation resources. For job seekers, it provides job discovery and application-preparation tools; availability and application routes can change, so confirm them with the employer or original source.
+
+AI responses may be incomplete or incorrect. Verify important facts with trusted sources and follow your institution's rules for AI-assisted work.
 
 ## Public pages
 
