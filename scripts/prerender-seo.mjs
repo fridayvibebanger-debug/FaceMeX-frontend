@@ -98,18 +98,18 @@ function renderSiteHeader(origin, canonicalFor) {
 
   return `
     <a href="#main-content" class="sr-only z-50 rounded-md bg-white p-3 text-slate-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
-    <header class="seo-header border-b border-slate-200 bg-white">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <a href="${escapeHtml(canonicalFor('/') )}" aria-label="FaceMeX home" class="inline-flex shrink-0 items-center gap-2 font-semibold tracking-tight">
-          <span class="seo-logo-mark inline-flex h-9 w-9 items-center justify-center rounded-xl">
-            <img src="${escapeHtml(`${origin}/facemex-logo.png`)}" alt="" width="32" height="32" class="h-8 w-8 rounded-lg" />
+    <header class="seo-header">
+      <div class="seo-header-inner">
+        <a href="${escapeHtml(canonicalFor('/') )}" aria-label="FaceMeX home" class="seo-brand">
+          <span class="seo-logo-mark">
+            <img src="${escapeHtml(`${origin}/facemex-logo.png`)}" alt="" width="36" height="36" />
           </span>
           <span>FaceMeX</span>
         </a>
-        <nav aria-label="Main navigation" class="flex items-center gap-3 text-sm sm:gap-5">
-          ${navLinks.map((link) => `<a href="${escapeHtml(canonicalFor(link.path))}" class="hidden text-slate-600 hover:text-slate-950 sm:inline">${escapeHtml(link.label)}</a>`).join('')}
-          <a href="${escapeHtml(canonicalFor('/login'))}" class="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">Log in</a>
-          <a href="${escapeHtml(canonicalFor('/signup'))}" class="rounded-lg bg-slate-900 px-3 py-2 font-medium text-white hover:bg-slate-700">Get Started</a>
+        <nav aria-label="Main navigation" class="seo-header-nav">
+          <a href="${escapeHtml(canonicalFor('/pricing'))}" class="seo-header-link">Plans</a>
+          <a href="${escapeHtml(canonicalFor('/resources'))}" class="seo-header-link seo-header-resource">Resources</a>
+          <a href="${escapeHtml(canonicalFor('/login'))}" class="seo-login-button">Log in</a>
         </nav>
       </div>
     </header>
@@ -133,15 +133,36 @@ function renderExploreLinks(landingPages, canonicalFor) {
 
 function renderSiteFooter(canonicalFor) {
   return `
-    <footer class="border-t border-slate-200 bg-slate-50">
-      <div class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 text-sm text-slate-600 sm:px-6 lg:px-8">
-        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <p>FaceMeX — AI support for learning and career preparation.</p>
-          <nav aria-label="Footer" class="flex flex-wrap gap-x-5 gap-y-2">
-            <a href="${escapeHtml(canonicalFor('/about'))}">About</a>
-            <a href="${escapeHtml(canonicalFor('/resources'))}">Resources</a>
-          </nav>
+    <footer class="seo-footer">
+      <div class="seo-footer-inner">
+        <div class="seo-footer-brand">
+          <a href="${escapeHtml(canonicalFor('/'))}" class="seo-brand"><img src="/facemex-logo.png" alt="" width="36" height="36" /><span>FaceMeX</span></a>
+          <p>AI learning and productivity workspace for students and teachers.</p>
+          <p class="seo-footer-location">Tzaneen, Limpopo, South Africa</p>
         </div>
+        <nav aria-label="Product links" class="seo-footer-column">
+          <h2>Product</h2>
+          <a href="${escapeHtml(canonicalFor('/ai/job-assistant'))}">Workspace</a>
+          <a href="${escapeHtml(canonicalFor('/ai/pdf-chat'))}">PDF Chat</a>
+          <a href="${escapeHtml(canonicalFor('/ai/job-assistant'))}">Watch Lessons</a>
+          <a href="${escapeHtml(canonicalFor('/pricing'))}">Plans and pricing</a>
+        </nav>
+        <nav aria-label="Resources and support" class="seo-footer-column">
+          <h2>Resources</h2>
+          <a href="${escapeHtml(canonicalFor('/about'))}">About FaceMeX</a>
+          <a href="${escapeHtml(canonicalFor('/resources'))}">Learning guides</a>
+          <a href="${escapeHtml(canonicalFor('/privacy-center/help'))}">Help and support</a>
+        </nav>
+        <nav aria-label="Legal" class="seo-footer-column">
+          <h2>Legal</h2>
+          <a href="${escapeHtml(canonicalFor('/privacy'))}">Privacy Policy</a>
+          <a href="${escapeHtml(canonicalFor('/tos'))}">Terms of Service</a>
+          <a href="${escapeHtml(canonicalFor('/ethics'))}">Responsible AI</a>
+        </nav>
+      </div>
+      <div class="seo-footer-bottom">
+        <span>© ${new Date().getFullYear()} FaceMeX</span>
+        <span>Supporting learning and teaching across South Africa.</span>
       </div>
     </footer>
   `;
@@ -149,33 +170,11 @@ function renderSiteFooter(canonicalFor) {
 
 function renderHomeShowcase(canonicalFor, landingPages) {
   const stories = [
-    {
-      id: 'workspace',
-      kicker: 'Start with what you need',
-      title: 'Everything starts with a question.',
-      description: 'Open your FaceMeX workspace and start a conversation. Ask questions, explore ideas and work through concepts in one focused environment.',
-      image: '/images/facemex-workspace.webp',
-      alt: 'FaceMeX mobile workspace showing its conversation greeting and Ask FaceMeX composer.',
-      height: 770,
-    },
-    {
-      id: 'lessons',
-      kicker: 'A wider learning view',
-      title: 'Explore learning beyond the conversation.',
-      description: 'Discover educational video resources through Watch Lessons. Search for topics and access relevant learning material directly from your workspace.',
-      image: '/images/facemex-watch-lessons.webp',
-      alt: 'FaceMeX mobile workspace navigation open to Watch lessons with learning video results.',
-      height: 980,
-    },
-    {
-      id: 'composer',
-      kicker: 'A natural way to ask',
-      title: 'Ask. Explore. Understand.',
-      description: 'Type a question, describe what you find difficult or explore a subject in greater depth. Open the composer, enter your question, submit it and continue the conversation.',
-      image: '/images/facemex-composer.webp',
-      alt: 'FaceMeX expanded mobile message composer with a learner question ready to send.',
-      height: 855,
-    },
+    { id: 'pdf-chat', title: 'Understand your documents with AI.', description: 'Bring your study materials into FaceMeX and interact with PDF, DOCX, XLSX and TXT documents through an AI-powered learning workspace.', image: '/facemex-showcase/pdf-chat.webp', alt: 'FaceMeX PDF Chat workspace with document upload, Document and Chat tabs.', href: '/ai/pdf-chat' },
+    { id: 'workspace', title: 'Everything starts with a question.', description: 'Access available workspace tools, add supporting material and interact with FaceMeX through a conversational interface.', image: '/facemex-showcase/workspace-tools.webp', alt: 'FaceMeX workspace showing a conversation and available file, photo and mode tools.', href: '/ai/job-assistant' },
+    { id: 'cv', title: 'Create professional documents with AI.', description: 'Turn your ideas and experience into structured professional documents with AI-assisted writing and editing.', image: '/facemex-showcase/cv-creation.webp', alt: 'A CV being created and edited in the FaceMeX document workspace.', href: '/ai/resume' },
+    { id: 'pdf-preview', title: 'Turn your work into ready-to-use documents.', description: 'Preview and prepare documents for PDF output using the available FaceMeX document tools.', image: '/facemex-showcase/pdf-preview.webp', alt: 'FaceMeX document preview in the Android Save as PDF interface.', href: '/ai/resume' },
+    { id: 'image', title: 'Explore information through images.', description: 'Add an image and ask FaceMeX questions to explore its contents and understand the information presented.', image: '/facemex-showcase/image-analysis.webp', alt: 'FaceMeX image analysis conversation with a structured AI explanation.', href: '/ai/job-assistant' },
   ];
   const relatedLinks = landingPages
     .filter((page) => page.path !== '/')
@@ -185,43 +184,39 @@ function renderHomeShowcase(canonicalFor, landingPages) {
   return `
     <div class="seo-home-content">
       <section id="facemex-tools" class="seo-home-intro" aria-labelledby="facemex-tools-heading">
-        <p class="seo-home-kicker">A focused space for learning</p>
-        <h2 id="facemex-tools-heading">An AI workspace that adapts to how you learn and teach.</h2>
-        <p>One intelligent workspace. Different ways to learn, explain and work.</p>
+        <p class="seo-home-kicker">A closer look at FaceMeX</p>
+        <h2 id="facemex-tools-heading">One workspace for learning, teaching and getting things done.</h2>
+        <p>Explore the real FaceMeX interface, built around questions, useful tools and focused work.</p>
       </section>
       ${stories.map((story, index) => `
         <section class="seo-home-feature${index % 2 ? ' seo-home-feature-reverse' : ''}" aria-labelledby="${story.id}-heading">
           <div class="seo-home-feature-copy">
-            <p class="seo-home-kicker">${story.kicker}</p>
+            <p class="seo-home-kicker">FaceMeX workspace</p>
             <h2 id="${story.id}-heading">${story.title}</h2>
             <p>${story.description}</p>
+            <a class="seo-home-story-link" href="${escapeHtml(canonicalFor(story.href))}">Explore this workspace tool <span aria-hidden="true">→</span></a>
           </div>
           <figure class="seo-home-shot seo-home-shot-${story.id}">
-            <img src="${story.image}" alt="${story.alt}" width="691" height="${story.height}" loading="lazy" decoding="async" />
+            <img src="${story.image}" alt="${story.alt}" width="691" height="1300" loading="lazy" decoding="async" />
           </figure>
         </section>
       `).join('')}
-      <section class="seo-home-modes" aria-labelledby="facemex-modes-heading">
-        <div class="seo-home-modes-copy">
-          <p class="seo-home-kicker">A mode for what you’re doing</p>
-          <h2 id="facemex-modes-heading">One AI workspace. Different ways of thinking.</h2>
-          <p>Choose a mode that reflects what you need. FaceMeX adapts its responses to the context of your work.</p>
-          <div class="seo-home-mode-grid">
-            <article><h3>Student mode</h3><p class="seo-home-mode-tagline">Understand more, one concept at a time.</p><p>Get clear explanations and study support, and break difficult concepts into manageable steps.</p></article>
-            <article><h3>Teacher mode</h3><p class="seo-home-mode-tagline">Support your teaching and classroom preparation.</p><p>Work through teaching questions, lesson planning, classroom preparation and educational explanations.</p></article>
-            <article><h3>Career mode</h3><p class="seo-home-mode-tagline">Explore your professional direction.</p><p>Get career-related guidance, professional development ideas and practical next steps.</p></article>
-          </div>
-        </div>
-        <figure class="seo-home-shot seo-home-shot-modes">
-          <img src="/images/facemex-modes.webp" alt="FaceMeX mobile Choose a mode panel showing Student, Teacher and Career options." width="691" height="755" loading="lazy" decoding="async" />
-        </figure>
+      <section class="seo-home-pricing" aria-labelledby="facemex-pricing-heading">
+        <p class="seo-home-kicker">FaceMeX plans</p>
+        <h2 id="facemex-pricing-heading">Plans and pricing</h2>
+        <p>Choose a FaceMeX experience that supports the way you learn, teach and work.</p>
+        <a class="seo-home-primary-action" href="${escapeHtml(canonicalFor('/pricing'))}">Explore plans <span aria-hidden="true">→</span></a>
       </section>
-      <section class="seo-home-final-cta" aria-labelledby="facemex-final-cta-heading">
-        <p class="seo-home-kicker">Make room for your next idea</p>
-        <h2 id="facemex-final-cta-heading">Your next step starts with a question.</h2>
-        <p>Start exploring ideas, understanding concepts and working towards your goals with FaceMeX.</p>
-        <a href="${escapeHtml(canonicalFor('/signup'))}" class="seo-home-primary-action">Start Using FaceMeX <span aria-hidden="true">→</span></a>
-        <p class="seo-home-login-link">Already have an account? <a href="${escapeHtml(canonicalFor('/login'))}">Log in</a>.</p>
+      <section class="seo-home-privacy" aria-labelledby="facemex-privacy-heading">
+        <div class="seo-home-privacy-heading">
+          <p class="seo-home-kicker">Thoughtful by design</p>
+          <h2 id="facemex-privacy-heading">Designed with your privacy in mind</h2>
+          <p>FaceMeX is built to support learning and productivity while respecting the importance of protecting your information.</p>
+        </div>
+        <div class="seo-home-privacy-grid">
+          <article><h3>User privacy</h3><p>Review how FaceMeX handles information and explore the privacy choices and account controls available to you.</p><a href="${escapeHtml(canonicalFor('/privacy'))}">Learn more <span aria-hidden="true">→</span></a></article>
+          <article><h3>Responsible AI use</h3><p>AI responses can be incomplete or incorrect. Check important information and use FaceMeX in line with the guidance provided.</p><a href="${escapeHtml(canonicalFor('/ethics'))}">Learn more <span aria-hidden="true">→</span></a></article>
+        </div>
       </section>
       <nav aria-label="Explore public FaceMeX pages" class="seo-home-related">
         <h2>Explore learning and career resources</h2>
@@ -248,9 +243,12 @@ function renderStaticPage(route, seoData) {
             <h1>${escapeHtml(page.heading)}</h1>
             <p class="seo-home-hero-description">${escapeHtml(page.introduction)}</p>
             <div class="seo-home-hero-actions">
-              <a href="${escapeHtml(canonicalFor('/signup'))}" class="seo-home-primary-action">Get Started — It&apos;s Free <span aria-hidden="true">→</span></a>
+              <a href="${escapeHtml(canonicalFor('/signup'))}" class="seo-home-primary-action">Try FaceMeX <span aria-hidden="true">→</span></a>
               <a href="#facemex-tools" class="seo-home-secondary-action">Explore FaceMeX</a>
             </div>
+            <figure class="seo-home-hero-shot">
+              <img src="/facemex-showcase/workspace-tools.webp" alt="FaceMeX workspace showing a conversation and available file, photo and mode tools." width="691" height="1300" loading="eager" decoding="async" />
+            </figure>
           </div>
         </section>
         ${renderHomeShowcase(canonicalFor, seoLandingPages)}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, BookOpen, BriefcaseBusiness, FileText, Lightbulb, Play, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, BriefcaseBusiness, FileText, Lightbulb, Play, ShieldCheck, Sparkles } from 'lucide-react';
 import { getSeoArticle, getSeoCanonicalUrl, getSeoMetadata, getSeoPage, SEO_SITE_ORIGIN, seoArticles } from '@/lib/seo';
 
 const iconByTopic = [BookOpen, Lightbulb, FileText, BriefcaseBusiness];
@@ -121,34 +121,55 @@ function SeoSiteFrame({ children, home = false }: { children: ReactNode; home?: 
       <a href="#main-content" className="sr-only z-50 rounded-md bg-white p-3 text-slate-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>
-      <header className="seo-header border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <Link to="/" aria-label="FaceMeX home" className="inline-flex shrink-0 items-center gap-2 font-semibold tracking-tight">
-            <span className="seo-logo-mark inline-flex h-9 w-9 items-center justify-center rounded-xl">
-              <img src="/facemex-logo.png" alt="" width="32" height="32" className="h-8 w-8 rounded-lg" />
+      <header className="seo-header">
+        <div className="seo-header-inner">
+          <Link to="/" aria-label="FaceMeX home" className="seo-brand">
+            <span className="seo-logo-mark">
+              <img src="/facemex-logo.png" alt="" width="36" height="36" />
             </span>
             <span>FaceMeX</span>
           </Link>
-          <nav aria-label="Main navigation" className="flex items-center gap-3 text-sm sm:gap-5">
-            <Link to="/ai-for-students" className="hidden text-slate-600 hover:text-slate-950 sm:inline">For students</Link>
-            <Link to="/ai-career-assistant" className="hidden text-slate-600 hover:text-slate-950 sm:inline">Careers</Link>
-            <Link to="/resources" className="hidden text-slate-600 hover:text-slate-950 sm:inline">Resources</Link>
-            <a href="#facemex-tools" className="hidden text-slate-600 hover:text-slate-950 md:inline">Explore tools</a>
-            <Link to="/login" className="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">Log in</Link>
-            <Link to="/signup" className="rounded-lg bg-slate-900 px-3 py-2 font-medium text-white hover:bg-slate-700">Get Started</Link>
+          <nav aria-label="Main navigation" className="seo-header-nav">
+            <Link to="/pricing" className="seo-header-link">Plans</Link>
+            <Link to="/resources" className="seo-header-link seo-header-resource">Resources</Link>
+            <Link to="/login" className="seo-login-button">Log in</Link>
           </nav>
         </div>
       </header>
       {children}
-      <footer className="border-t border-slate-200 bg-slate-50">
-        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 text-sm text-slate-600 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <p>FaceMeX — AI support for learning and career preparation.</p>
-            <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
-              <Link to="/about" className="hover:text-slate-950">About</Link>
-              <Link to="/resources" className="hover:text-slate-950">Resources</Link>
-            </nav>
+      <footer className="seo-footer">
+        <div className="seo-footer-inner">
+          <div className="seo-footer-brand">
+            <Link to="/" className="seo-brand">
+              <img src="/facemex-logo.png" alt="" width="36" height="36" />
+              <span>FaceMeX</span>
+            </Link>
+            <p>AI learning and productivity workspace for students and teachers.</p>
+            <p className="seo-footer-location">Tzaneen, Limpopo, South Africa</p>
           </div>
+          <nav aria-label="Product links" className="seo-footer-column">
+            <h2>Product</h2>
+            <Link to="/ai/job-assistant">Workspace</Link>
+            <Link to="/ai/pdf-chat">PDF Chat</Link>
+            <Link to="/ai/job-assistant">Watch Lessons</Link>
+            <Link to="/pricing">Plans and pricing</Link>
+          </nav>
+          <nav aria-label="Resources and support" className="seo-footer-column">
+            <h2>Resources</h2>
+            <Link to="/about">About FaceMeX</Link>
+            <Link to="/resources">Learning guides</Link>
+            <Link to="/privacy-center/help">Help and support</Link>
+          </nav>
+          <nav aria-label="Legal" className="seo-footer-column">
+            <h2>Legal</h2>
+            <Link to="/privacy">Privacy Policy</Link>
+            <Link to="/tos">Terms of Service</Link>
+            <Link to="/ethics">Responsible AI</Link>
+          </nav>
+        </div>
+        <div className="seo-footer-bottom">
+          <span>© {new Date().getFullYear()} FaceMeX</span>
+          <span>Supporting learning and teaching across South Africa.</span>
         </div>
       </footer>
     </div>
@@ -289,83 +310,96 @@ function ProductMockup({ kind }: { kind: 'assistant' | 'documents' | 'jobs' | 'l
 function HomeProductShowcase() {
   const stories = [
     {
+      id: 'pdf-chat',
+      title: 'Understand your documents with AI.',
+      description: 'Bring your study materials into FaceMeX and interact with PDF, DOCX, XLSX and TXT documents through an AI-powered learning workspace.',
+      image: '/facemex-showcase/pdf-chat.webp',
+      alt: 'FaceMeX PDF Chat workspace with document upload, Document and Chat tabs.',
+      href: '/ai/pdf-chat',
+    },
+    {
       id: 'workspace',
       title: 'Everything starts with a question.',
-      description: 'Open your FaceMeX workspace and start a conversation. Ask questions, explore ideas and work through concepts in one focused environment.',
-      image: '/images/facemex-workspace.webp',
-      alt: 'FaceMeX mobile workspace showing its conversation greeting and Ask FaceMeX composer.',
+      description: 'Access available workspace tools, add supporting material and interact with FaceMeX through a conversational interface.',
+      image: '/facemex-showcase/workspace-tools.webp',
+      alt: 'FaceMeX workspace showing a conversation and available file, photo and mode tools.',
+      href: '/ai/job-assistant',
     },
     {
-      id: 'lessons',
-      title: 'Explore learning beyond the conversation.',
-      description: 'Discover educational video resources through Watch Lessons. Search for topics and access relevant learning material directly from your workspace.',
-      image: '/images/facemex-watch-lessons.webp',
-      alt: 'FaceMeX mobile workspace navigation open to Watch lessons with learning video results.',
+      id: 'cv',
+      title: 'Create professional documents with AI.',
+      description: 'Turn your ideas and experience into structured professional documents with AI-assisted writing and editing.',
+      image: '/facemex-showcase/cv-creation.webp',
+      alt: 'A CV being created and edited in the FaceMeX document workspace.',
+      href: '/ai/resume',
     },
     {
-      id: 'composer',
-      title: 'Ask. Explore. Understand.',
-      description: 'Type a question, describe what you find difficult or explore a subject in greater depth. Open the composer, enter your question, submit it and continue the conversation.',
-      image: '/images/facemex-composer.webp',
-      alt: 'FaceMeX expanded mobile message composer with a learner question ready to send.',
+      id: 'pdf-preview',
+      title: 'Turn your work into ready-to-use documents.',
+      description: 'Preview and prepare documents for PDF output using the available FaceMeX document tools.',
+      image: '/facemex-showcase/pdf-preview.webp',
+      alt: 'FaceMeX document preview in the Android Save as PDF interface.',
+      href: '/ai/resume',
+    },
+    {
+      id: 'image',
+      title: 'Explore information through images.',
+      description: 'Add an image and ask FaceMeX questions to explore its contents and understand the information presented.',
+      image: '/facemex-showcase/image-analysis.webp',
+      alt: 'FaceMeX image analysis conversation with a structured AI explanation.',
+      href: '/ai/job-assistant',
     },
   ];
 
   return (
     <div className="seo-home-content">
       <section id="facemex-tools" className="seo-home-intro" aria-labelledby="facemex-tools-heading">
-        <p className="seo-home-kicker">A focused space for learning</p>
-        <h2 id="facemex-tools-heading">An AI workspace that adapts to how you learn and teach.</h2>
-        <p>One intelligent workspace. Different ways to learn, explain and work.</p>
+        <p className="seo-home-kicker">A closer look at FaceMeX</p>
+        <h2 id="facemex-tools-heading">One workspace for learning, teaching and getting things done.</h2>
+        <p>Explore the real FaceMeX interface, built around questions, useful tools and focused work.</p>
       </section>
 
       {stories.map((story, index) => (
         <section className={`seo-home-feature${index % 2 ? ' seo-home-feature-reverse' : ''}`} key={story.id} aria-labelledby={`${story.id}-heading`}>
           <div className="seo-home-feature-copy">
-            <p className="seo-home-kicker">{story.id === 'workspace' ? 'Start with what you need' : story.id === 'lessons' ? 'A wider learning view' : 'A natural way to ask'}</p>
+            <p className="seo-home-kicker">FaceMeX workspace</p>
             <h2 id={`${story.id}-heading`}>{story.title}</h2>
             <p>{story.description}</p>
+            <Link className="seo-home-story-link" to={story.href}>Explore this workspace tool <ArrowRight aria-hidden="true" /></Link>
           </div>
           <figure className={`seo-home-shot seo-home-shot-${story.id}`}>
-            <img src={story.image} alt={story.alt} width="691" height={story.id === 'workspace' ? '770' : story.id === 'lessons' ? '980' : '855'} loading="lazy" decoding="async" />
+            <img src={story.image} alt={story.alt} width="691" height="1300" loading="lazy" decoding="async" />
           </figure>
         </section>
       ))}
 
-      <section className="seo-home-modes" aria-labelledby="facemex-modes-heading">
-        <div className="seo-home-modes-copy">
-          <p className="seo-home-kicker">A mode for what you’re doing</p>
-          <h2 id="facemex-modes-heading">One AI workspace. Different ways of thinking.</h2>
-          <p>Choose a mode that reflects what you need. FaceMeX adapts its responses to the context of your work.</p>
-          <div className="seo-home-mode-grid">
-            <article>
-              <h3>Student mode</h3>
-              <p className="seo-home-mode-tagline">Understand more, one concept at a time.</p>
-              <p>Get clear explanations and study support, and break difficult concepts into manageable steps.</p>
-            </article>
-            <article>
-              <h3>Teacher mode</h3>
-              <p className="seo-home-mode-tagline">Support your teaching and classroom preparation.</p>
-              <p>Work through teaching questions, lesson planning, classroom preparation and educational explanations.</p>
-            </article>
-            <article>
-              <h3>Career mode</h3>
-              <p className="seo-home-mode-tagline">Explore your professional direction.</p>
-              <p>Get career-related guidance, professional development ideas and practical next steps.</p>
-            </article>
-          </div>
-        </div>
-        <figure className="seo-home-shot seo-home-shot-modes">
-          <img src="/images/facemex-modes.webp" alt="FaceMeX mobile Choose a mode panel showing Student, Teacher and Career options." width="691" height="755" loading="lazy" decoding="async" />
-        </figure>
+      <section className="seo-home-pricing" aria-labelledby="facemex-pricing-heading">
+        <p className="seo-home-kicker">FaceMeX plans</p>
+        <h2 id="facemex-pricing-heading">Plans and pricing</h2>
+        <p>Choose a FaceMeX experience that supports the way you learn, teach and work.</p>
+        <Link className="seo-home-primary-action" to="/pricing">Explore plans <ArrowRight aria-hidden="true" /></Link>
       </section>
 
-      <section className="seo-home-final-cta" aria-labelledby="facemex-final-cta-heading">
-        <p className="seo-home-kicker">Make room for your next idea</p>
-        <h2 id="facemex-final-cta-heading">Your next step starts with a question.</h2>
-        <p>Start exploring ideas, understanding concepts and working towards your goals with FaceMeX.</p>
-        <Link to="/signup" className="seo-home-primary-action">Start Using FaceMeX <ArrowRight aria-hidden="true" /></Link>
-        <p className="seo-home-login-link">Already have an account? <Link to="/login">Log in</Link>.</p>
+      <section className="seo-home-privacy" aria-labelledby="facemex-privacy-heading">
+        <div className="seo-home-privacy-heading">
+          <p className="seo-home-kicker">Thoughtful by design</p>
+          <h2 id="facemex-privacy-heading">Designed with your privacy in mind</h2>
+          <p>FaceMeX is built to support learning and productivity while respecting the importance of protecting your information.</p>
+        </div>
+        <div className="seo-home-privacy-grid">
+          <article>
+            <ShieldCheck aria-hidden="true" />
+            <h3>User privacy</h3>
+            <p>Review how FaceMeX handles information and explore the privacy choices and account controls available to you.</p>
+            <Link to="/privacy">Learn more <ArrowRight aria-hidden="true" /></Link>
+          </article>
+          <article>
+            <Sparkles aria-hidden="true" />
+            <h3>Responsible AI use</h3>
+            <p>AI responses can be incomplete or incorrect. Check important information and use FaceMeX in line with the guidance provided.</p>
+            <Link to="/ethics">Learn more <ArrowRight aria-hidden="true" /></Link>
+          </article>
+        </div>
       </section>
 
       <nav aria-label="Explore public FaceMeX pages" className="seo-home-related">
@@ -743,7 +777,7 @@ export default function PublicSeoPage() {
               <h1>{page.heading}</h1>
               <p className="seo-home-hero-description">{page.introduction}</p>
               <div className="seo-home-hero-actions">
-                <Link to="/signup" className="seo-home-primary-action">Get Started — It&apos;s Free <ArrowRight aria-hidden="true" /></Link>
+                <Link to="/signup" className="seo-home-primary-action">Try FaceMeX <ArrowRight aria-hidden="true" /></Link>
                 <a
                   href="#facemex-tools"
                   className="seo-home-secondary-action"
@@ -757,6 +791,16 @@ export default function PublicSeoPage() {
                   Explore FaceMeX
                 </a>
               </div>
+              <figure className="seo-home-hero-shot">
+                <img
+                  src="/facemex-showcase/workspace-tools.webp"
+                  alt="FaceMeX workspace showing a conversation and available file, photo and mode tools."
+                  width="691"
+                  height="1300"
+                  loading="eager"
+                  decoding="async"
+                />
+              </figure>
             </div>
           </section>
         ) : null}
