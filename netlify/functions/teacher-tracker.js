@@ -1,5 +1,4 @@
 import { createClient } from '@supabase/supabase-js';
-import { createHash, randomBytes } from 'node:crypto';
 
 const TABLES = {
   classrooms: 'facemex_teacher_classrooms',
@@ -41,9 +40,6 @@ export function readTeacherTrackerConfig(env = process.env) {
     supabaseUrl: env.SUPABASE_URL || env.VITE_SUPABASE_URL,
     supabaseAnonKey: env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY,
     serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
-    resendApiKey: env.RESEND_API_KEY,
-    invitationFrom: env.TEACHER_TRACKER_INVITE_FROM,
-    appUrl: env.TEACHER_TRACKER_APP_URL || env.URL || env.DEPLOY_PRIME_URL,
   };
   const missing = [
     ['SUPABASE_URL', settings.supabaseUrl],
@@ -81,54 +77,6 @@ function parseBody(event) {
   } catch {
     throw new HttpError(400, 'invalid_json', 'The Tracker request was not valid JSON.');
   }
-}
-
-function hashInvitationToken(token) {
-  return createHash('sha256').update(token).digest('hex');
-}
-
-function normalizeEmail(value) {
-  const email = String(value || '').trim().toLowerCase();
-  if (email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new HttpError(400, 'invalid_email', 'Enter a valid learner email address.');
-  }
-  return email;
-}
-
-async function sendInvitationEmail(settings, email, invitationUrl, teacherName) {
-  if (!settings.resendApiKey || !settings.invitationFrom || !settings.appUrl) {
-    throw new HttpError(503, 'invitation_email_not_configured', 'Invitation email is not configured. Set RESEND_API_KEY, TEACHER_TRACKER_INVITE_FROM, and TEACHER_TRACKER_APP_URL on the server.');
-  }
-  const safeName = String(teacherName || 'Your teacher').replace(/[<>&"]/g, '');
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${settings.resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: settings.invitationFrom,
-      to: [email],
-      subject: 'FaceMeX classroom invitation',
-      text: `${safeName} invited you to join a FaceMeX classroom. Sign in or create an account with this email address to accept: ${invitationUrl}\n\nThis invitation expires in 7 days.`,
-      html: `<p>${safeName} invited you to join a FaceMeX classroom.</p><p>Sign in or create an account with this email address to accept the invitation:</p><p><a href="${invitationUrl}">Accept classroom invitation</a></p><p>This invitation expires in 7 days.</p>`,
-    }),
-  });
-  if (!response.ok) {
-    console.error('Teacher Tracker invitation email delivery failed', {
-      status: response.status,
-    });
-    throw new HttpError(502, 'invitation_email_failed', 'The invitation could not be emailed. Please retry after checking the mail service.');
-  }
-}
-
-function getInvitationUrl(settings, token) {
-  if (!settings.appUrl) {
-    throw new HttpError(503, 'invitation_email_not_configured', 'Set TEACHER_TRACKER_APP_URL to enable classroom invitations.');
-  }
-  const url = new URL('/tracker', settings.appUrl);
-  url.searchParams.set('invite', token);
-  return url.toString();
 }
 
 async function requireUser(verifier, token) {
@@ -383,157 +331,7 @@ async function loadDashboard(admin, teacherId, learnerLimit) {
   };
 }
 
-async function handleInvitationAction(action, body, user, admin, settings, teacher, classroom) {
-  if (action === 'invite') {
-    if (!settings.resendApiKey || !settings.invitationFrom || !settings.appUrl) {
-      throw new HttpError(503, 'invitation_email_not_configured', 'Invitation email is not configured. Set RESEND_API_KEY, TEACHER_TRACKER_INVITE_FROM, and TEACHER_TRACKER_APP_URL on the server.');
-    }
-    const email = normalizeEmail(body.email);
-    if (email === String(user.email || '').trim().toLowerCase()) {
-      throw new HttpError(400, 'cannot_invite_self', 'You cannot invite your own email address to your classroom.');
-    }
-    const [{ count: memberCount, error: countError }, { count: pendingCount, error: pendingError }] = await Promise.all([
-      admin.from(TABLES.members).select('id', { count: 'exact', head: true }).eq('classroom_id', classroom.id).eq('status', 'active'),
-      admin.from('facemex_teacher_classroom_invitations').select('id', { count: 'exact', head: true }).eq('classroom_id', classroom.id).eq('status', 'pending').gt('expires_at', new Date().toISOString()),
-    ]);
-    if (countError) throw countError;
-    if (pendingError) throw pendingError;
-    if ((memberCount || 0) + (pendingCount || 0) >= classroom.learner_limit) {
-      throw new HttpError(409, 'classroom_full', 'There is no room for another learner invitation in this classroom.');
-    }
-
-    const { data: existingMember, error: memberError } = await admin
-      .from(TABLES.members)
-      .select('id')
-      .eq('classroom_id', classroom.id)
-      .eq('status', 'active')
-      .eq('learner_email', email)
-      .maybeSingle();
-    if (memberError) throw memberError;
-    if (existingMember) throw new HttpError(409, 'already_a_member', 'This learner is already in your classroom.');
-
-    const token = randomBytes(32).toString('base64url');
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: invitation, error: insertError } = await admin
-      .from('facemex_teacher_classroom_invitations')
-      .insert({
-        classroom_id: classroom.id,
-        email,
-        token_hash: hashInvitationToken(token),
-        status: 'pending',
-        expires_at: expiresAt,
-      })
-      .select('id,email,status,expires_at,created_at')
-      .single();
-    if (insertError?.code === '23505') {
-      throw new HttpError(409, 'invitation_exists', 'There is already a pending invitation for this email.');
-    }
-    if (insertError) throw insertError;
-
-    const invitationUrl = getInvitationUrl(settings, token);
-    try {
-      await sendInvitationEmail(settings, email, invitationUrl, user.user_metadata?.full_name || user.email);
-    } catch (error) {
-      const { error: deleteError } = await admin
-        .from('facemex_teacher_classroom_invitations')
-        .delete()
-        .eq('id', invitation.id)
-        .eq('status', 'pending');
-      if (deleteError) console.error('Could not roll back an undelivered classroom invitation', { code: deleteError.code || 'database_error' });
-      throw error;
-    }
-    return { invitation };
-  }
-
-  if (action === 'accept_invitation') {
-    const token = String(body.token || '');
-    if (token.length < 32 || token.length > 128) {
-      throw new HttpError(400, 'invalid_invitation', 'This classroom invitation link is invalid.');
-    }
-    if (!user.email || !user.email_confirmed_at) {
-      throw new HttpError(403, 'verified_email_required', 'Verify your FaceMeX email address before accepting this invitation.');
-    }
-    const tokenHash = hashInvitationToken(token);
-    const { data: invitation, error: invitationError } = await admin
-      .from('facemex_teacher_classroom_invitations')
-      .select('classroom_id')
-      .eq('token_hash', tokenHash)
-      .eq('status', 'pending')
-      .gt('expires_at', new Date().toISOString())
-      .maybeSingle();
-    if (invitationError) throw invitationError;
-    if (!invitation) throw new HttpError(410, 'invitation_expired', 'This invitation is invalid, cancelled, or expired.');
-    const { data: classroomOwner, error: ownerError } = await admin
-      .from(TABLES.classrooms)
-      .select('teacher_id')
-      .eq('id', invitation.classroom_id)
-      .maybeSingle();
-    if (ownerError) throw ownerError;
-    if (!classroomOwner) throw new HttpError(410, 'classroom_not_found', 'The invited classroom is no longer available.');
-    await requireTeacher(admin, classroomOwner.teacher_id);
-    const { data, error } = await admin.rpc('facemex_accept_teacher_invitation', {
-      invitation_token_hash: tokenHash,
-      accepted_learner_id: user.id,
-      accepted_learner_email: user.email,
-    });
-    if (error) {
-      const errorText = String(error.message || '');
-      if (errorText.includes('invitation_email_mismatch')) {
-        throw new HttpError(403, 'invitation_email_mismatch', 'Sign in with the email address that received this invitation.');
-      }
-      if (errorText.includes('classroom_full')) throw new HttpError(409, 'classroom_full', 'This classroom has reached its learner limit.');
-      if (errorText.includes('invitation_invalid_or_expired')) throw new HttpError(410, 'invitation_expired', 'This invitation is invalid, cancelled, or expired.');
-      throw error;
-    }
-    return { classroomId: data };
-  }
-
-  if (action === 'cancel_invitation' || action === 'resend_invitation') {
-    const invitationId = String(body.invitationId || '');
-    const { data: current, error: currentError } = await admin
-      .from('facemex_teacher_classroom_invitations')
-      .select('id,email,status,token_hash,expires_at')
-      .eq('id', invitationId)
-      .eq('classroom_id', classroom.id)
-      .maybeSingle();
-    if (currentError) throw currentError;
-    if (!current || current.status !== 'pending') throw new HttpError(404, 'invitation_not_pending', 'That invitation is no longer pending.');
-
-    if (action === 'cancel_invitation') {
-      const { error } = await admin
-        .from('facemex_teacher_classroom_invitations')
-        .update({ status: 'cancelled' })
-        .eq('id', invitationId)
-        .eq('classroom_id', classroom.id)
-        .eq('status', 'pending');
-      if (error) throw error;
-      return { cancelled: true };
-    }
-
-    const token = randomBytes(32).toString('base64url');
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { error: updateError } = await admin
-      .from('facemex_teacher_classroom_invitations')
-      .update({ token_hash: hashInvitationToken(token), expires_at: expiresAt })
-      .eq('id', invitationId)
-      .eq('classroom_id', classroom.id)
-      .eq('status', 'pending');
-    if (updateError) throw updateError;
-    const invitationUrl = getInvitationUrl(settings, token);
-    try {
-      await sendInvitationEmail(settings, current.email, invitationUrl, user.user_metadata?.full_name || user.email);
-    } catch (error) {
-      const { error: restoreError } = await admin
-        .from('facemex_teacher_classroom_invitations')
-        .update({ token_hash: current.token_hash, expires_at: current.expires_at })
-        .eq('id', invitationId)
-        .eq('status', 'pending');
-      if (restoreError) console.error('Could not restore a resent classroom invitation', { code: restoreError.code || 'database_error' });
-      throw error;
-    }
-    return { resent: true };
-  }
-
+async function handleTeacherAdministrationAction(action, body, admin, classroom) {
   if (action === 'remove_learner') {
     const learnerId = String(body.learnerId || '');
     const { data, error } = await admin
@@ -976,10 +774,6 @@ export function createHandler({ readConfig = readTeacherTrackerConfig, createCli
       if (['learner_tasks', 'open_task', 'save_task_progress', 'submit_task'].includes(body.action)) {
         return json(200, await handleLearnerTaskAction(body.action, body, user, admin));
       }
-      if (body.action === 'accept_invitation') {
-        const result = await handleInvitationAction(body.action, body, user, admin, settings, null, null);
-        return json(200, result);
-      }
       let teacher;
       try {
         teacher = await requireTeacher(admin, user.id);
@@ -991,8 +785,8 @@ export function createHandler({ readConfig = readTeacherTrackerConfig, createCli
       }
       const classroom = await ensureClassroom(admin, user.id, teacher.learnerLimit);
       if (body.action === 'dashboard') return json(200, await loadDashboard(admin, user.id, teacher.learnerLimit));
-      const invitationResult = await handleInvitationAction(body.action, body, user, admin, settings, teacher, classroom);
-      if (invitationResult) return json(200, invitationResult);
+      const teacherActionResult = await handleTeacherAdministrationAction(body.action, body, admin, classroom);
+      if (teacherActionResult) return json(200, teacherActionResult);
       const taskResult = await handleTeacherTaskAction(body.action, body, user, admin, classroom);
       if (taskResult) return json(200, taskResult);
       throw new HttpError(400, 'unsupported_action', 'This Tracker action is not supported.');
