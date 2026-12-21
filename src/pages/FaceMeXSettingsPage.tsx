@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Building2, Check, Moon, Palette, Save, Settings2, Sun, UserRound, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { applyAppearanceMode, getAppearanceMode, type AppearanceMode } from '@/lib/appearance';
 import { getPersonalizationProfile, savePersonalizationProfile, type PersonalizationProfile } from '@/lib/personalization';
 import { useUserStore } from '@/store/userStore';
@@ -179,7 +180,7 @@ export default function FaceMeXSettingsPage() {
 
                 <label className="mt-5 block space-y-1.5 text-sm font-medium">
                   What are you working toward?
-                  <textarea
+                  <Textarea
                     value={profile.goals}
                     onChange={(event) => updateProfile('goals', event.target.value)}
                     placeholder="Goals, projects, or challenges you want help with"
@@ -190,7 +191,7 @@ export default function FaceMeXSettingsPage() {
 
                 <label className="mt-5 block space-y-1.5 text-sm font-medium">
                   How should FaceMeX respond?
-                  <textarea
+                  <Textarea
                     value={profile.preferences}
                     onChange={(event) => updateProfile('preferences', event.target.value)}
                     placeholder="Tone, level of detail, format, or other preferences"

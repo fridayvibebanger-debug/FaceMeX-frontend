@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import FaceMeXSettingsPageShell from '@/components/facemex-settings/FaceMeXSettingsPageShell';
+import { Textarea } from '@/components/ui/textarea';
 import { useFaceMeXSettings } from '@/hooks/useFaceMeXSettings';
 import type { FaceMeXPersonalizationSettings } from '@/types/facemexSettings';
 
@@ -126,7 +127,7 @@ export default function PersonalizationSettingsPage() {
 
           <section className="fm-settings-control-section" aria-labelledby="fm-custom-instructions">
             <h2 id="fm-custom-instructions" className="fm-settings-section-title">Custom instructions</h2>
-            <textarea
+            <Textarea
               className="fm-settings-textarea"
               value={draft.preferences}
               maxLength={2000}
@@ -187,7 +188,7 @@ export default function PersonalizationSettingsPage() {
                 </label>
                 <label className="fm-settings-field">
                   Goals
-                  <textarea
+                  <Textarea
                     value={draft.goals}
                     maxLength={1000}
                     disabled={saving}

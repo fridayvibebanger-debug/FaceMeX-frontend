@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Calendar, Link as LinkIcon, UserPlus, UserMinus, Settings, CheckCircle, Briefcase, FileText, Sparkles } from 'lucide-react';
@@ -718,7 +719,7 @@ export default function ProfilePage() {
                             <input className="px-2 py-1 border rounded text-xs bg-transparent" placeholder="Start (e.g. 2022)" value={expStart} onChange={(e) => setExpStart(e.target.value)} />
                             <input className="px-2 py-1 border rounded text-xs bg-transparent" placeholder="End (or Present)" value={expEnd} onChange={(e) => setExpEnd(e.target.value)} />
                           </div>
-                          <textarea
+                          <Textarea
                             className="w-full min-h-[50px] px-2 py-1 border rounded text-xs bg-transparent"
                             placeholder="Short summary (optional)"
                             value={expSummary}
@@ -891,7 +892,7 @@ export default function ProfilePage() {
                         )}
                       </div>
                       <div className="space-y-2">
-                        <textarea
+                        <Textarea
                           className="w-full min-h-[80px] px-3 py-2 border rounded text-sm bg-transparent"
                           placeholder="Use the generator or write a brief summary of your experience, focus areas, and skills."
                           value={resumeDraft}
@@ -949,7 +950,7 @@ export default function ProfilePage() {
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground mb-1">Collab note (optional)</p>
-                        <textarea
+                        <Textarea
                           className="w-full min-h-[60px] px-3 py-2 border rounded text-sm bg-transparent"
                           placeholder="E.g. short-form video, brand design, storytelling collabs..."
                           value={collabNoteDraft}
@@ -1055,7 +1056,7 @@ export default function ProfilePage() {
                     <div className="space-y-2 rounded-2xl border border-border/60 bg-muted/10 px-4 py-3">
                       <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Career goals</div>
                       {isOwnProfile ? (
-                        <textarea
+                        <Textarea
                           className="w-full min-h-[84px] px-3 py-2 border rounded-xl text-sm bg-transparent"
                           placeholder="E.g. Move into junior data analyst roles in fintech; build strong SQL + dashboarding skills."
                           value={careerGoalsDraft}
@@ -1166,7 +1167,7 @@ export default function ProfilePage() {
                   <div className="space-y-2">
                     <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Professional summary</div>
                     {isOwnProfile ? (
-                      <textarea
+                      <Textarea
                         className="w-full min-h-[110px] px-3 py-2 border rounded-xl text-sm bg-transparent"
                         value={smartSummaryDraft}
                         onChange={(e) => setSmartSummaryDraft(e.target.value)}

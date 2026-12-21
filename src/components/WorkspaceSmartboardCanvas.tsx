@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import type { WorkspaceLearningModelId } from '@/components/WorkspaceLearningModels';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   createLinearFunctionExplanation,
@@ -3176,20 +3177,15 @@ export default function WorkspaceSmartboardCanvas({
                 }}
               >
                 <Button type="button" size="icon" variant="ghost" className="mb-0.5 h-9 w-9 shrink-0 rounded-full text-white/85 hover:bg-white/10" aria-label="Add image to board" title="Add image" onClick={() => fileRef.current?.click()}><Plus className="h-5 w-5" /></Button>
-                <textarea
+                <Textarea
                   value={aiPrompt}
                   onChange={(event) => setAiPrompt(event.target.value)}
                   rows={1}
+                  enterToSend
                   maxLength={500}
                   placeholder="Ask FaceMeX"
                   aria-label="Describe what you want FaceMeX to do"
                   className="max-h-24 min-h-10 flex-1 resize-none self-center bg-transparent px-1 py-2 text-sm leading-5 text-white outline-none placeholder:text-white/50"
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.shiftKey) {
-                      event.preventDefault();
-                      event.currentTarget.form?.requestSubmit();
-                    }
-                  }}
                 />
                 {aiPrompt.trim() ? (
                   <Button type="submit" size="icon" className="mb-0.5 h-9 w-9 shrink-0 rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Ask FaceMeX" title="Ask FaceMeX" disabled={busy}>
