@@ -10,6 +10,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import { APPEARANCE_CHANGE_EVENT, applyAppearanceMode, getAppearanceMode, type AppearanceMode } from '@/lib/appearance';
 import type { PersonalizationProfile } from '@/lib/personalization';
 import { useAuthStore } from '@/store/authStore';
@@ -219,7 +220,7 @@ export default function SettingsPage() {
             </div>
             <label className="block space-y-1.5 text-sm font-medium">
               What are you working toward?
-              <textarea
+              <Textarea
                 value={profile.goals}
                 disabled={!settingsReady || isSaving}
                 onChange={(event) => updateProfile('goals', event.target.value)}
@@ -230,7 +231,7 @@ export default function SettingsPage() {
             </label>
             <label className="block space-y-1.5 text-sm font-medium">
               How should FaceMeX respond?
-              <textarea
+              <Textarea
                 value={profile.preferences}
                 disabled={!settingsReady || isSaving}
                 onChange={(event) => updateProfile('preferences', event.target.value)}

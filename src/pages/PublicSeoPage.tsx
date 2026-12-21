@@ -36,6 +36,24 @@ function StructuredData({ id, data }: { id: string; data: Record<string, unknown
   return <script id={id} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />;
 }
 
+function SeoProductShowcases({ items }: { items: NonNullable<ReturnType<typeof getSeoPage>>['productShowcases'] }) {
+  if (!items?.length) return null;
+
+  return (
+    <section className="seo-product-visuals" aria-label="FaceMeX product examples">
+      {items.map((item) => (
+        <figure className="seo-product-visual" key={item.image}>
+          <figcaption>
+            <h2>{item.heading}</h2>
+            <p>{item.description}</p>
+          </figcaption>
+          <img src={item.image} alt={item.alt} width="691" height="1300" loading="lazy" decoding="async" />
+        </figure>
+      ))}
+    </section>
+  );
+}
+
 function HomeSchema() {
   return (
     <StructuredData
@@ -310,43 +328,19 @@ function ProductMockup({ kind }: { kind: 'assistant' | 'documents' | 'jobs' | 'l
 function HomeProductShowcase() {
   const stories = [
     {
-      id: 'pdf-chat',
-      title: 'Understand your documents with AI.',
-      description: 'Bring your study materials into FaceMeX and interact with PDF, DOCX, XLSX and TXT documents through an AI-powered learning workspace.',
-      image: '/facemex-showcase/pdf-chat.webp',
-      alt: 'FaceMeX PDF Chat workspace with document upload, Document and Chat tabs.',
-      href: '/ai/pdf-chat',
-    },
-    {
-      id: 'workspace',
-      title: 'Everything starts with a question.',
-      description: 'Access available workspace tools, add supporting material and interact with FaceMeX through a conversational interface.',
-      image: '/facemex-showcase/workspace-tools.webp',
-      alt: 'FaceMeX workspace showing a conversation and available file, photo and mode tools.',
+      id: 'watch-lessons',
+      title: 'Watch lessons from your workspace.',
+      description: 'Explore learning videos from the Watch lessons area in the FaceMeX workspace.',
+      image: '/images/facemex-watch-lessons.webp',
+      alt: 'FaceMeX workspace sidebar open to Watch lessons with a trial balance lesson.',
       href: '/ai/job-assistant',
     },
     {
-      id: 'cv',
-      title: 'Create professional documents with AI.',
-      description: 'Turn your ideas and experience into structured professional documents with AI-assisted writing and editing.',
-      image: '/facemex-showcase/cv-creation.webp',
-      alt: 'A CV being created and edited in the FaceMeX document workspace.',
-      href: '/ai/resume',
-    },
-    {
-      id: 'pdf-preview',
-      title: 'Turn your work into ready-to-use documents.',
-      description: 'Preview and prepare documents for PDF output using the available FaceMeX document tools.',
-      image: '/facemex-showcase/pdf-preview.webp',
-      alt: 'FaceMeX document preview in the Android Save as PDF interface.',
-      href: '/ai/resume',
-    },
-    {
-      id: 'image',
-      title: 'Explore information through images.',
-      description: 'Add an image and ask FaceMeX questions to explore its contents and understand the information presented.',
-      image: '/facemex-showcase/image-analysis.webp',
-      alt: 'FaceMeX image analysis conversation with a structured AI explanation.',
+      id: 'modes',
+      title: 'Choose a mode that fits your goals.',
+      description: 'Switch between Student, Teacher and Career modes for explanations and support suited to the task.',
+      image: '/images/facemex-modes.webp',
+      alt: 'FaceMeX mode selection showing Student, Teacher and Career options.',
       href: '/ai/job-assistant',
     },
   ];
@@ -355,23 +349,30 @@ function HomeProductShowcase() {
     <div className="seo-home-content">
       <section id="facemex-tools" className="seo-home-intro" aria-labelledby="facemex-tools-heading">
         <p className="seo-home-kicker">A closer look at FaceMeX</p>
-        <h2 id="facemex-tools-heading">One workspace for learning, teaching and getting things done.</h2>
-        <p>Explore the real FaceMeX interface, built around questions, useful tools and focused work.</p>
+        <h2 id="facemex-tools-heading">A workspace for learning, teaching and career growth.</h2>
+        <p>Ask questions, explore lessons and choose the mode that matches what you are working on.</p>
       </section>
 
-      {stories.map((story, index) => (
-        <section className={`seo-home-feature${index % 2 ? ' seo-home-feature-reverse' : ''}`} key={story.id} aria-labelledby={`${story.id}-heading`}>
-          <div className="seo-home-feature-copy">
-            <p className="seo-home-kicker">FaceMeX workspace</p>
-            <h2 id={`${story.id}-heading`}>{story.title}</h2>
-            <p>{story.description}</p>
-            <Link className="seo-home-story-link" to={story.href}>Explore this workspace tool <ArrowRight aria-hidden="true" /></Link>
-          </div>
-          <figure className={`seo-home-shot seo-home-shot-${story.id}`}>
-            <img src={story.image} alt={story.alt} width="691" height="1300" loading="lazy" decoding="async" />
-          </figure>
-        </section>
-      ))}
+      <div className="seo-home-features">
+        {stories.map((story) => (
+          <section className="seo-home-feature" key={story.id} aria-labelledby={`${story.id}-heading`}>
+            <div className="seo-home-feature-copy">
+              <p className="seo-home-kicker">FaceMeX workspace</p>
+              <h2 id={`${story.id}-heading`}>{story.title}</h2>
+              <p>{story.description}</p>
+              <Link className="seo-home-story-link" to={story.href}>Explore the workspace <ArrowRight aria-hidden="true" /></Link>
+            </div>
+            <img
+              src={story.image}
+              alt={story.alt}
+              width="691"
+              height={story.id === 'watch-lessons' ? '980' : '755'}
+              loading="lazy"
+              decoding="async"
+            />
+          </section>
+        ))}
+      </div>
 
       <section className="seo-home-pricing" aria-labelledby="facemex-pricing-heading">
         <p className="seo-home-kicker">FaceMeX plans</p>
@@ -384,7 +385,7 @@ function HomeProductShowcase() {
         <div className="seo-home-privacy-heading">
           <p className="seo-home-kicker">Thoughtful by design</p>
           <h2 id="facemex-privacy-heading">Designed with your privacy in mind</h2>
-          <p>FaceMeX is built to support learning and productivity while respecting the importance of protecting your information.</p>
+          <p>FaceMeX is built to support your learning and productivity while respecting the importance of protecting your information.</p>
         </div>
         <div className="seo-home-privacy-grid">
           <article>
@@ -773,8 +774,7 @@ export default function PublicSeoPage() {
         {isHome ? (
           <section className="seo-hero seo-home-hero">
             <div className="seo-home-hero-inner">
-              <p className="seo-home-kicker">The FaceMeX learning workspace</p>
-              <h1>{page.heading}</h1>
+                  <h1>{page.heading}</h1>
               <p className="seo-home-hero-description">{page.introduction}</p>
               <div className="seo-home-hero-actions">
                 <Link to="/signup" className="seo-home-primary-action">Try FaceMeX <ArrowRight aria-hidden="true" /></Link>
@@ -788,16 +788,17 @@ export default function PublicSeoPage() {
                     });
                   }}
                 >
-                  Explore FaceMeX
+                  Explore the workspace
                 </a>
               </div>
               <figure className="seo-home-hero-shot">
                 <img
-                  src="/facemex-showcase/workspace-tools.webp"
-                  alt="FaceMeX workspace showing a conversation and available file, photo and mode tools."
+                  src="/images/facemex-workspace.webp"
+                  alt="FaceMeX AI workspace ready for a learner to ask a question."
                   width="691"
-                  height="1300"
+                  height="770"
                   loading="eager"
+                  fetchPriority="high"
                   decoding="async"
                 />
               </figure>
@@ -811,6 +812,7 @@ export default function PublicSeoPage() {
           <p className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-500">FaceMeX guide</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{page.heading}</h1>
           <p className="mt-5 text-lg leading-8 text-slate-600">{page.introduction}</p>
+          <SeoProductShowcases items={page.productShowcases} />
           <PageCta label={page.cta} />
           <div className="mt-10 space-y-9">
             {page.sections.map((section) => (

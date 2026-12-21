@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { useAuthStore } from '@/store/authStore';
 import { getSupabaseClient } from '@/lib/supabaseClient';
 import { SEO_SITE_ORIGIN } from '@/lib/seo';
@@ -1331,12 +1332,7 @@ export default function ScreenSharePage() {
                     <form onSubmit={(event) => void sendMeetingMessage(event)} className="border-t border-white/10 p-3">
                       {chatError && <p className="mb-2 text-xs text-red-300" role="alert">{chatError}</p>}
                       <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-[#0e0f10] p-2 focus-within:border-white/25">
-                        <textarea value={chatDraft} onChange={(event) => setChatDraft(event.target.value.slice(0, MAX_CHAT_MESSAGE_LENGTH))} onKeyDown={(event) => {
-                          if (event.key === 'Enter' && !event.shiftKey) {
-                            event.preventDefault();
-                            event.currentTarget.form?.requestSubmit();
-                          }
-                        }} rows={1} maxLength={MAX_CHAT_MESSAGE_LENGTH} placeholder="Send a message" aria-label="Meeting message" className="max-h-28 min-h-10 flex-1 resize-y bg-transparent px-2 py-2 text-sm text-white outline-none placeholder:text-white/35" />
+                        <Textarea value={chatDraft} onChange={(event) => setChatDraft(event.target.value.slice(0, MAX_CHAT_MESSAGE_LENGTH))} enterToSend rows={1} maxLength={MAX_CHAT_MESSAGE_LENGTH} placeholder="Send a message" aria-label="Meeting message" className="max-h-28 min-h-10 flex-1 resize-y bg-transparent px-2 py-2 text-sm text-white outline-none placeholder:text-white/35" />
                         <button type="submit" disabled={!chatDraft.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#111] hover:bg-white/90 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300" aria-label="Send message">
                           <Send className="h-4 w-4" />
                         </button>

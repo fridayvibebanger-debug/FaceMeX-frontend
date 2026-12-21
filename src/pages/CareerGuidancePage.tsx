@@ -14,6 +14,7 @@ import {
 import { Link } from 'react-router-dom';
 import FeatureWorkspaceShell from '@/components/workspace-ai/FeatureWorkspaceShell';
 import UniversalComposer from '@/components/workspace-ai/UniversalComposer';
+import { Textarea } from '@/components/ui/textarea';
 import WorkspaceAnswer from '@/components/workspace-ai/WorkspaceAnswer';
 import { api } from '@/lib/api';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
@@ -518,7 +519,7 @@ function ProfileField({
   return (
     <label className="block min-w-0 space-y-1.5 text-xs text-white/60">
       {label}
-      <textarea value={value} onChange={(event) => onChange(event.currentTarget.value)} rows={rows} className={inputClass} />
+      <Textarea value={value} onChange={(event) => onChange(event.currentTarget.value)} rows={rows} className={inputClass} />
     </label>
   );
 }

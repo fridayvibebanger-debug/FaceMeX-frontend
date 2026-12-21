@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -1686,17 +1687,13 @@ Last message you are replying to:
                       </DrawerContent>
                     </Drawer>
 
-                    <textarea
+                    <Textarea
                       ref={messageInputRef}
                       placeholder={editingMessageId ? 'Edit message…' : 'Type a message…'}
                       value={messageText}
                       onChange={(e) => setMessageText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          handleSendMessage();
-                        }
-                      }}
+                      enterToSend
+                      onEnterSend={handleSendMessage}
                       className="flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed outline-none min-h-[44px] max-h-40"
                       disabled={!activeConversation}
                     />

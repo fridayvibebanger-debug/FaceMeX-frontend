@@ -22,6 +22,12 @@ export type SeoLandingPage = {
   description: string;
   heading: string;
   introduction: string;
+  productShowcases?: Array<{
+    image: string;
+    alt: string;
+    heading: string;
+    description: string;
+  }>;
   sections: SeoSection[];
   faqs?: SeoFaq[];
   cta: string;
@@ -42,7 +48,7 @@ export const seoLandingPages: SeoLandingPage[] = [
   {
     path: '/',
     title: 'FaceMeX | AI Learning Workspace for Students and Teachers',
-    description: 'Explore FaceMeX, an AI-powered learning workspace helping students understand difficult concepts and supporting teachers with learning and classroom preparation.',
+    description: 'Discover FaceMeX, an AI-powered learning workspace for students and teachers. Explore AI study support, PDF Chat, document creation and image analysis in Tzaneen, South Africa.',
     heading: 'Learn, understand and create more with FaceMeX.',
     introduction: 'An AI-powered workspace designed to support learning, teaching, document assistance and professional development.',
     sections: [
@@ -113,6 +119,20 @@ export const seoLandingPages: SeoLandingPage[] = [
     description: 'Ask study questions, clarify course concepts, organise revision and practise with FaceMeX. Check AI answers against your South African course and institution guidance.',
     heading: 'A study assistant for questions, notes and practice',
     introduction: 'A useful study session starts with a specific question. FaceMeX can help explain a topic, organise notes from material you provide and create practice prompts that help you check your understanding alongside your course and institution guidance in South Africa.',
+    productShowcases: [
+      {
+        image: '/facemex-showcase/pdf-chat.webp',
+        alt: 'FaceMeX PDF Chat with document upload, Document and Chat tabs, and a study question field.',
+        heading: 'Ask questions about your study documents',
+        description: 'Open a PDF, DOCX, XLSX or TXT source in PDF Chat and ask questions about the material you are studying.',
+      },
+      {
+        image: '/facemex-showcase/workspace-tools.webp',
+        alt: 'FaceMeX workspace composer with file, photo and mode options.',
+        heading: 'Start with the material you have',
+        description: 'Use the workspace composer to add supporting material and choose a mode for the task. Options labelled Coming soon are not presented as available features.',
+      },
+    ],
     sections: [
       { heading: 'Ask focused questions', paragraphs: ['Include the subject, topic, level and the exact step that is difficult. If an answer is too broad, ask for one example, a simpler explanation or a check of your reasoning.'] },
       { heading: 'Use summaries as a study aid', paragraphs: ['Provide the text, notes or transcript you want to work with. Ask for key ideas, terms and a short recap. A summary is a study aid, not a substitute for the original material; verify it against the source.'] },
@@ -149,6 +169,14 @@ export const seoLandingPages: SeoLandingPage[] = [
     description: 'Use FaceMeX AI study support, lesson summaries and guided activities to work through course topics alongside your learning materials in South Africa.',
     heading: 'Online learning support that keeps you involved',
     introduction: 'Digital learning works best when it helps you engage with a subject rather than only consume information. FaceMeX gives learners in South Africa an AI assistant alongside tools for lesson review and guided practice.',
+    productShowcases: [
+      {
+        image: '/facemex-showcase/image-analysis.webp',
+        alt: 'FaceMeX conversation with an image attached and an AI-generated explanation beneath it.',
+        heading: 'Ask questions about visual material',
+        description: 'Add an image to a workspace conversation and ask questions about the information it contains. Check important interpretations against reliable sources.',
+      },
+    ],
     sections: [
       { heading: 'Ask, review and revisit', paragraphs: ['Use the assistant to ask follow-up questions about a concept, request a structured explanation or revisit a point from your notes. Keep the original course or lesson as the authority for what you need to learn.'] },
       { heading: 'Work from learning material', paragraphs: ['Watch lessons helps you find video learning content and work with lesson information you provide. You can ask for a recap or revision notes, then compare them with the lesson itself.'] },
@@ -167,6 +195,20 @@ export const seoLandingPages: SeoLandingPage[] = [
     description: 'Prepare CVs and interview answers, explore roles and organise job-search steps with FaceMeX. Verify South African vacancies with the original employer source.',
     heading: 'Practical AI assistance for career preparation',
     introduction: 'FaceMeX brings career-related help into an AI workspace for South African job seekers. Ask for support exploring roles, preparing application material or practising interview responses, while keeping your decisions and final checks in your hands.',
+    productShowcases: [
+      {
+        image: '/facemex-showcase/cv-creation.webp',
+        alt: 'CV layout in the FaceMeX document workspace while a user requests help drafting a CV.',
+        heading: 'Draft and refine a professional CV',
+        description: 'Use the document workspace to organise your experience into a CV, then review the details and edit the result to ensure it is accurate.',
+      },
+      {
+        image: '/facemex-showcase/pdf-preview.webp',
+        alt: 'Preview of a redacted FaceMeX document in the Save as PDF interface.',
+        heading: 'Review a document before PDF output',
+        description: 'Check the document preview and make any necessary corrections before preparing a final PDF.',
+      },
+    ],
     sections: [
       { heading: 'Explore opportunities carefully', paragraphs: ['The workspace can help you search for jobs and understand information about a listing. Confirm that the vacancy is current and use a verified employer or official application destination before sharing personal information.'] },
       { heading: 'Improve your CV and documents', paragraphs: ['Use CV and document features to draft, organise or refine material. Check names, dates, qualifications and contact details carefully, and ensure every statement is accurate and relevant.'] },

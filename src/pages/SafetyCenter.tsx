@@ -1,6 +1,7 @@
 import Navbar from '@/components/layout/Navbar';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 
@@ -94,7 +95,7 @@ export default function SafetyCenter() {
               <p className="text-sm text-muted-foreground">
                 See something that looks like a scam, abuse, or safety risk? Report it and our systems will review.
               </p>
-              <textarea
+              <Textarea
                 value={reportDraft}
                 onChange={(e) => setReportDraft(e.target.value)}
                 placeholder="Describe the scam (profile name, message, link, what happened...)"

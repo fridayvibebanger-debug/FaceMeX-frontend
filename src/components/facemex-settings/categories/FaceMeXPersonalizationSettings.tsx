@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Save } from 'lucide-react';
 import FaceMeXSettingsLayout from '../FaceMeXSettingsLayout';
 import type { FaceMeXSettingsCategoryProps } from '../FaceMeXSettingsCategoryProps';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function FaceMeXPersonalizationSettings({ settings, onSave, saving, saved }: FaceMeXSettingsCategoryProps) {
   const [draft, setDraft] = useState(settings.personalization);
@@ -52,7 +53,7 @@ export default function FaceMeXPersonalizationSettings({ settings, onSave, savin
       </label>
       <label className="block space-y-2 text-sm font-medium">
         What are you working toward?
-        <textarea
+        <Textarea
           value={draft.goals}
           onChange={(event) => update('goals', event.target.value)}
           disabled={saving}
@@ -63,7 +64,7 @@ export default function FaceMeXPersonalizationSettings({ settings, onSave, savin
       </label>
       <label className="block space-y-2 text-sm font-medium">
         How should FaceMeX respond?
-        <textarea
+        <Textarea
           value={draft.preferences}
           onChange={(event) => update('preferences', event.target.value)}
           disabled={saving}

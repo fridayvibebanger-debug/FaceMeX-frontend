@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function AiUtilsTest() {
   const [emotionText, setEmotionText] = useState("I feel worried about the deadline");
@@ -35,7 +36,7 @@ export default function AiUtilsTest() {
 
       <section style={{ marginTop: 16 }}>
         <h2>Emotion</h2>
-        <textarea
+        <Textarea
           value={emotionText}
           onChange={(e) => setEmotionText(e.target.value)}
           rows={4}

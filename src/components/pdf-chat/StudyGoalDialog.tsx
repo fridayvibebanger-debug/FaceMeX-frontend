@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 export type StudyGoalDetails = {
   goal: string;
@@ -66,7 +67,7 @@ export default function StudyGoalDialog({
         <form onSubmit={submit} className="space-y-3">
           <label className="block text-xs font-medium text-white/75">
             What do you want to achieve?
-            <textarea
+            <Textarea
               required
               maxLength={300}
               rows={2}
@@ -148,7 +149,7 @@ export default function StudyGoalDialog({
           </div>
           <label className="block text-xs font-medium text-white/75">
             What feels difficult right now? <span className="text-white/40">(optional)</span>
-            <textarea
+            <Textarea
               maxLength={500}
               rows={2}
               value={details.challenge}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Send, CheckCircle, Mic, Heart, Share2, Bookmark, MoreHorizontal, ThumbsUp, Laugh, Smile, Frown, Angry, PencilLine, Trash2, AudioLines } from 'lucide-react';
 import { usePostStore, type Post } from '@/store/postStore';
 import { formatDistanceToNow } from 'date-fns';
@@ -40,7 +40,7 @@ export default function PostCard({ post }: PostCardProps) {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<BlobPart[]>([]);
   const recordIntervalRef = useRef<number | null>(null);
-  const replyInputRef = useRef<HTMLInputElement | null>(null);
+  const replyInputRef = useRef<HTMLTextAreaElement | null>(null);
   const { addons, id: currentUserId, tier, name: currentUserName, avatar: currentUserAvatar } = useUserStore();
   const { user } = useAuthStore();
   const navigate = useNavigate();
@@ -447,7 +447,7 @@ export default function PostCard({ post }: PostCardProps) {
           <div>
             {editingPost ? (
               <div className="space-y-2">
-                <textarea
+                <Textarea
                   className="w-full min-h-[92px] rounded-2xl border border-border/60 bg-muted/20 px-3 py-2 text-sm outline-none"
                   value={postDraft}
                   onChange={(e) => setPostDraft(e.target.value)}
@@ -657,7 +657,7 @@ export default function PostCard({ post }: PostCardProps) {
           </div>
 
           <div className="flex items-center gap-2 pt-3">
-            <Input
+            <Textarea
               ref={replyInputRef}
               placeholder="Reply…"
               value={commentText}
@@ -665,10 +665,10 @@ export default function PostCard({ post }: PostCardProps) {
                 if (!showComments) openCommentsAndFocus();
               }}
               onChange={(e) => setCommentText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleComment();
-              }}
-              className="h-10 rounded-2xl bg-muted/30 border-border/60 focus-visible:ring-0 focus-visible:ring-offset-0"
+              enterToSend
+              onEnterSend={handleComment}
+              rows={1}
+              className="min-h-10 max-h-32 min-w-0 flex-1 rounded-2xl bg-muted/30 border-border/60 focus-visible:ring-0 focus-visible:ring-offset-0"
             />
             <Button
               size="icon"
