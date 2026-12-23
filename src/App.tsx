@@ -68,7 +68,6 @@ const WorldEventsPage = lazy(() => import('./pages/WorldEventsPage'));
 const WorldEventDetailPage = lazy(() => import('./pages/WorldEventDetailPage'));
 const TrustDashboard = lazy(() => import('./pages/TrustDashboard'));
 const TermsOfService = lazy(() => import('./pages/policies/TermsOfService'));
-const EthicsPolicy = lazy(() => import('./pages/policies/EthicsPolicy'));
 const ScreenshotPolicy = lazy(() => import('./pages/policies/ScreenshotPolicy'));
 const CommunityRules = lazy(() => import('./pages/policies/CommunityRules'));
 const RecruiterPortalPage = lazy(() => import('./pages/RecruiterPortalPage'));
@@ -379,6 +378,7 @@ function App() {
         <Route path="/student-career-guidance" element={<PublicSeoPage />} />
         <Route path="/online-learning" element={<PublicSeoPage />} />
         <Route path="/ai-career-assistant" element={<PublicSeoPage />} />
+        <Route path="/responsible-ai-use" element={<PublicSeoPage />} />
         <Route path="/jobs-in-south-africa" element={<PublicSeoPage />} />
         <Route path="/about" element={<PublicSeoPage />} />
         <Route path="/resources" element={<PublicSeoPage />} />
@@ -387,7 +387,7 @@ function App() {
         <Route path="/prd" element={<PRDPage />} />
         <Route path="/tos" element={<TermsOfService />} />
         <Route path="/privacy" element={<PrivacyPolicyPage />} />
-        <Route path="/ethics" element={<EthicsPolicy />} />
+        <Route path="/ethics" element={<Navigate to="/responsible-ai-use" replace />} />
         <Route path="/screenshot-policy" element={<ScreenshotPolicy />} />
         <Route path="/community-rules" element={<CommunityRules />} />
         <Route path="/pricing" element={<PricingPage />} />

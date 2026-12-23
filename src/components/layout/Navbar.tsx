@@ -125,6 +125,7 @@ export default function Navbar() {
     location.pathname === '/privacy' ||
     location.pathname === '/tos' ||
     location.pathname === '/ethics' ||
+    location.pathname === '/responsible-ai-use' ||
     location.pathname === '/community-rules' ||
     location.pathname === '/screenshot-policy' ||
     location.pathname === '/media-shop' ||

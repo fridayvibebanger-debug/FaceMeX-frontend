@@ -119,7 +119,7 @@ function renderSiteHeader(origin, canonicalFor) {
           <span>FaceMeX</span>
         </a>
         <nav aria-label="Main navigation" class="seo-header-nav">
-          <a href="${escapeHtml(canonicalFor('/pricing'))}" class="seo-header-link">Plans</a>
+          <a href="${escapeHtml(canonicalFor('/facemex-plus'))}" class="seo-header-link">Plans</a>
           <a href="${escapeHtml(canonicalFor('/resources'))}" class="seo-header-link seo-header-resource">Resources</a>
           <a href="${escapeHtml(canonicalFor('/login'))}" class="seo-login-button">Log in</a>
         </nav>
@@ -157,7 +157,7 @@ function renderSiteFooter(canonicalFor) {
           <a href="${escapeHtml(canonicalFor('/ai/job-assistant'))}">Workspace</a>
           <a href="${escapeHtml(canonicalFor('/ai/pdf-chat'))}">PDF Chat</a>
           <a href="${escapeHtml(canonicalFor('/ai/job-assistant'))}">Watch Lessons</a>
-          <a href="${escapeHtml(canonicalFor('/pricing'))}">Plans and pricing</a>
+          <a href="${escapeHtml(canonicalFor('/facemex-plus'))}">Plans and pricing</a>
         </nav>
         <nav aria-label="Resources and support" class="seo-footer-column">
           <h2>Resources</h2>
@@ -169,7 +169,7 @@ function renderSiteFooter(canonicalFor) {
           <h2>Legal</h2>
           <a href="${escapeHtml(canonicalFor('/privacy'))}">Privacy Policy</a>
           <a href="${escapeHtml(canonicalFor('/tos'))}">Terms of Service</a>
-          <a href="${escapeHtml(canonicalFor('/ethics'))}">Responsible AI</a>
+          <a href="${escapeHtml(canonicalFor('/responsible-ai-use'))}">Responsible AI</a>
         </nav>
       </div>
       <div class="seo-footer-bottom">
@@ -214,7 +214,7 @@ function renderHomeShowcase(canonicalFor, landingPages) {
         <p class="seo-home-kicker">FaceMeX plans</p>
         <h2 id="facemex-pricing-heading">Plans and pricing</h2>
         <p>Choose a FaceMeX experience that supports the way you learn, teach and work.</p>
-        <a class="seo-home-primary-action" href="${escapeHtml(canonicalFor('/pricing'))}">Explore plans <span aria-hidden="true">→</span></a>
+        <a class="seo-home-primary-action" href="${escapeHtml(canonicalFor('/facemex-plus'))}">Explore plans <span aria-hidden="true">→</span></a>
       </section>
       <section class="seo-home-privacy" aria-labelledby="facemex-privacy-heading">
         <div class="seo-home-privacy-heading">
@@ -224,7 +224,7 @@ function renderHomeShowcase(canonicalFor, landingPages) {
         </div>
         <div class="seo-home-privacy-grid">
           <article><h3>User privacy</h3><p>Review how FaceMeX handles information and explore the privacy choices and account controls available to you.</p><a href="${escapeHtml(canonicalFor('/privacy'))}">Learn more <span aria-hidden="true">→</span></a></article>
-          <article><h3>Responsible AI use</h3><p>AI responses can be incomplete or incorrect. Check important information and use FaceMeX in line with the guidance provided.</p><a href="${escapeHtml(canonicalFor('/ethics'))}">Learn more <span aria-hidden="true">→</span></a></article>
+          <article><h3>Responsible AI use</h3><p>AI responses can be incomplete or incorrect. Check important information and use FaceMeX in line with the guidance provided.</p><a href="${escapeHtml(canonicalFor('/responsible-ai-use'))}">Learn more <span aria-hidden="true">→</span></a></article>
         </div>
       </section>
       <nav aria-label="Explore public FaceMeX pages" class="seo-home-related">
