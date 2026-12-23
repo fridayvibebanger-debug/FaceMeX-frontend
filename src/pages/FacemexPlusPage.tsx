@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { TouchEvent as ReactTouchEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
 import { createYocoCheckoutSession } from '@/utils/billing';
@@ -110,6 +111,29 @@ export default function FacemexPlusPage() {
   const [refreshingEntitlement, setRefreshingEntitlement] = useState(false);
   const [subscriptionNotice, setSubscriptionNotice] = useState<string | null>(null);
   const isTeacherAudience = new URLSearchParams(location.search).get('audience') === 'teachers';
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const handleTouchStart = (event: ReactTouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    swipeStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+
+  const handleTouchEnd = (event: ReactTouchEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    const touch = event.changedTouches[0];
+    swipeStartRef.current = null;
+    if (!start || !touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 72 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+
+    if (isTeacherAudience && deltaX < 0) {
+      navigate('/facemex-plus');
+    } else if (!isTeacherAudience && deltaX > 0) {
+      navigate('/facemex-plus?audience=teachers');
+    }
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -211,23 +235,32 @@ export default function FacemexPlusPage() {
 
   if (isTeacherAudience) {
     return (
-      <div className="min-h-screen bg-[#f7f7f8] text-[#202123] transition-colors dark:bg-[#0d0d0d] dark:text-[#f5f5f5]">
+      <div className="min-h-screen touch-pan-y bg-[#f7f7f8] text-[#202123] transition-colors dark:bg-[#0d0d0d] dark:text-[#f5f5f5]" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
         <div className="mx-auto w-full max-w-[1120px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8 lg:pt-10">
           <header className="mb-6 flex items-start justify-between gap-3 border-b border-[#e5e5e5] pb-4 dark:border-[#333] sm:mb-9 sm:items-center sm:pb-5">
             <div>
               <p className="text-xs font-medium text-[#6b6b6b] dark:text-[#aaa] sm:text-sm">FaceMeX Teacher Workspace</p>
               <h1 className="mt-1 text-[22px] font-semibold leading-7 sm:text-[26px] sm:leading-8">Choose a teacher plan</h1>
-              <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">Plans are shown here because you selected Teacher mode.</p>
+              <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">Swipe left or select Individual plans to compare personal plans.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate('/ai/job-assistant')}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:gap-2 sm:px-3 sm:text-sm"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Back to chat</span>
-              <span className="sm:hidden">Back</span>
-            </button>
+            <div className="flex shrink-0 flex-wrap justify-end gap-1">
+              <button
+                type="button"
+                onClick={() => navigate('/facemex-plus')}
+                className="inline-flex h-9 items-center rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:px-3 sm:text-sm"
+              >
+                Individual plans
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/ai/job-assistant')}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:gap-2 sm:px-3 sm:text-sm"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Back to chat</span>
+                <span className="sm:hidden">Back</span>
+              </button>
+            </div>
           </header>
 
           <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5">
@@ -283,22 +316,32 @@ export default function FacemexPlusPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-[#202123] transition-colors dark:bg-[#0d0d0d] dark:text-[#f5f5f5]">
+    <div className="min-h-screen touch-pan-y bg-[#f7f7f8] text-[#202123] transition-colors dark:bg-[#0d0d0d] dark:text-[#f5f5f5]" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
       <div className="mx-auto w-full max-w-[1120px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8 lg:pt-10">
         <header className="mb-6 flex items-start justify-between gap-3 border-b border-[#e5e5e5] pb-4 transition-colors dark:border-[#333] sm:mb-9 sm:items-center sm:pb-5">
           <div>
             <p className="text-xs font-medium text-[#6b6b6b] dark:text-[#aaa] sm:text-sm">FaceMeX account</p>
             <h1 className="mt-1 text-[22px] font-semibold leading-7 text-[#202123] dark:text-[#f5f5f5] sm:text-[26px] sm:leading-8">Choose your plan</h1>
+            <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">Swipe right or select Teacher plans to view classroom subscriptions.</p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/ai/job-assistant')}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:gap-2 sm:px-3 sm:text-sm"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Back to chat</span>
-            <span className="sm:hidden">Back</span>
-          </button>
+          <div className="flex shrink-0 flex-wrap justify-end gap-1">
+            <button
+              type="button"
+              onClick={() => navigate('/facemex-plus?audience=teachers')}
+              className="inline-flex h-9 items-center rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:px-3 sm:text-sm"
+            >
+              Teacher plans
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/ai/job-assistant')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:gap-2 sm:px-3 sm:text-sm"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">Back to chat</span>
+              <span className="sm:hidden">Back</span>
+            </button>
+          </div>
         </header>
 
         <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 md:gap-5">

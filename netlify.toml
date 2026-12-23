@@ -148,8 +148,9 @@
 
 [[redirects]]
   from = "/ethics"
-  to = "/ethics/index.html"
-  status = 200
+  to = "/responsible-ai-use/"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/screenshot-policy"

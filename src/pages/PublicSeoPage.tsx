@@ -148,7 +148,7 @@ function SeoSiteFrame({ children, home = false }: { children: ReactNode; home?: 
             <span>FaceMeX</span>
           </Link>
           <nav aria-label="Main navigation" className="seo-header-nav">
-            <Link to="/pricing" className="seo-header-link">Plans</Link>
+            <Link to="/facemex-plus" className="seo-header-link">Plans</Link>
             <Link to="/resources" className="seo-header-link seo-header-resource">Resources</Link>
             <Link to="/login" className="seo-login-button">Log in</Link>
           </nav>
@@ -170,7 +170,7 @@ function SeoSiteFrame({ children, home = false }: { children: ReactNode; home?: 
             <Link to="/ai/job-assistant">Workspace</Link>
             <Link to="/ai/pdf-chat">PDF Chat</Link>
             <Link to="/ai/job-assistant">Watch Lessons</Link>
-            <Link to="/pricing">Plans and pricing</Link>
+            <Link to="/facemex-plus">Plans and pricing</Link>
           </nav>
           <nav aria-label="Resources and support" className="seo-footer-column">
             <h2>Resources</h2>
@@ -182,7 +182,7 @@ function SeoSiteFrame({ children, home = false }: { children: ReactNode; home?: 
             <h2>Legal</h2>
             <Link to="/privacy">Privacy Policy</Link>
             <Link to="/tos">Terms of Service</Link>
-            <Link to="/ethics">Responsible AI</Link>
+            <Link to="/responsible-ai-use">Responsible AI</Link>
           </nav>
         </div>
         <div className="seo-footer-bottom">
@@ -378,7 +378,7 @@ function HomeProductShowcase() {
         <p className="seo-home-kicker">FaceMeX plans</p>
         <h2 id="facemex-pricing-heading">Plans and pricing</h2>
         <p>Choose a FaceMeX experience that supports the way you learn, teach and work.</p>
-        <Link className="seo-home-primary-action" to="/pricing">Explore plans <ArrowRight aria-hidden="true" /></Link>
+        <Link className="seo-home-primary-action" to="/facemex-plus">Explore plans <ArrowRight aria-hidden="true" /></Link>
       </section>
 
       <section className="seo-home-privacy" aria-labelledby="facemex-privacy-heading">
@@ -398,7 +398,7 @@ function HomeProductShowcase() {
             <Sparkles aria-hidden="true" />
             <h3>Responsible AI use</h3>
             <p>AI responses can be incomplete or incorrect. Check important information and use FaceMeX in line with the guidance provided.</p>
-            <Link to="/ethics">Learn more <ArrowRight aria-hidden="true" /></Link>
+            <Link to="/responsible-ai-use">Learn more <ArrowRight aria-hidden="true" /></Link>
           </article>
         </div>
       </section>

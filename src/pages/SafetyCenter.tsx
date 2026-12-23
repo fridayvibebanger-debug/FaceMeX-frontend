@@ -196,7 +196,7 @@ export default function SafetyCenter() {
               <div className="flex flex-wrap gap-2 text-xs">
                 <Button asChild size="sm" variant="outline"><a href="/tos">Terms of Service</a></Button>
                 <Button asChild size="sm" variant="outline"><a href="/privacy">Privacy Policy</a></Button>
-                <Button asChild size="sm" variant="outline"><a href="/ethics">AI Ethics Policy</a></Button>
+                <Button asChild size="sm" variant="outline"><a href="/responsible-ai-use">Responsible AI use</a></Button>
                 <Button asChild size="sm" variant="outline"><a href="/screenshot-policy">Screenshot Policy</a></Button>
                 <Button asChild size="sm" variant="outline"><a href="/community-rules">Community Rules</a></Button>
               </div>

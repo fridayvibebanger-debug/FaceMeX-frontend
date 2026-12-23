@@ -75,6 +75,42 @@ export const seoLandingPages: SeoLandingPage[] = [
     cta: 'Try FaceMeX AI',
   },
   {
+    path: '/responsible-ai-use',
+    title: 'Responsible AI Use for Learning and Careers | FaceMeX',
+    description: 'Guidance for students, teachers and job seekers using FaceMeX AI responsibly: check outputs, follow academic rules and protect personal information.',
+    heading: 'Use AI responsibly as you learn, teach and plan your career',
+    introduction: 'FaceMeX AI can help explain topics, organise learning and support career preparation. Use its responses as a starting point, check important information and keep your own judgement at the centre.',
+    sections: [
+      {
+        heading: 'Use AI to support learning',
+        paragraphs: ['Ask FaceMeX to explain a concept, organise notes you provide or create practice questions. Try the work yourself, compare suggestions with your course materials and ask a teacher when you need authoritative guidance.'],
+        bullets: ['Follow your school or institution’s rules for AI use.', 'Do not present AI-generated work as your own where that is not permitted.', 'Check facts, calculations and citations against trusted sources.'],
+      },
+      {
+        heading: 'Review teaching materials before sharing them',
+        paragraphs: ['Teachers can use AI suggestions as drafts for lesson planning and classroom support. Review materials for accuracy, level, curriculum fit and accessibility before using them with learners. Keep responsibility for teaching decisions with the educator.'],
+      },
+      {
+        heading: 'Make career decisions with care',
+        paragraphs: ['AI can help you explore career options and prepare CVs or interview answers, but it may miss important context or provide inaccurate suggestions. Keep application details truthful and verify roles, employers, deadlines and application links at their original sources. FaceMeX does not guarantee employment, admission or other outcomes.'],
+      },
+      {
+        heading: 'Understand AI limitations',
+        paragraphs: ['AI responses may be wrong, incomplete, out of date or reflect bias in the information used to develop AI systems. Consider different perspectives and verify consequential advice with qualified people or authoritative sources.'],
+      },
+      {
+        heading: 'Protect personal and learning information',
+        paragraphs: ['Only upload material you are authorised to use and share the minimum personal information needed for a task. Teachers and educational organisations should follow their learner privacy and safeguarding responsibilities. Read the FaceMeX Privacy Policy for more information about how submitted content may be processed.'],
+      },
+    ],
+    faqs: [
+      { question: 'Can FaceMeX AI make mistakes?', answer: 'Yes. Check important information against trusted educational, career or official sources before acting on it.' },
+      { question: 'Can FaceMeX replace a teacher or career adviser?', answer: 'No. FaceMeX provides AI-supported tools; it does not replace educators, qualified advisers or your own judgement.' },
+      { question: 'How should students use AI for schoolwork?', answer: 'Use AI to understand and practise, follow your institution’s rules, and do not submit AI-generated work as your own where that is not allowed.' },
+    ],
+    cta: 'Explore FaceMeX',
+  },
+  {
     path: '/ai-for-students',
     title: 'AI for Students in South Africa | FaceMeX',
     description: 'Study with AI support from FaceMeX: clarify difficult topics, organise revision and practise, then explore CV, interview and job-search tools in South Africa.',
@@ -422,15 +458,15 @@ export const nonIndexableSeoRoutes: Record<string, { title: string; description:
   },
   '/tos': {
     title: 'Terms of Service | FaceMeX',
-    description: 'Review the terms that apply to using FaceMeX.',
+    description: 'Read the terms for using FaceMeX AI-powered learning, teaching and career-support tools.',
   },
   '/privacy': {
     title: 'Privacy Policy | FaceMeX',
-    description: 'Review information about privacy when using FaceMeX.',
+    description: 'Learn how FaceMeX handles account details, learning materials and AI requests across its education and career features.',
   },
   '/ethics': {
-    title: 'AI Ethics Policy | FaceMeX',
-    description: 'Read the FaceMeX policy concerning responsible use of AI.',
+    title: 'Responsible AI Use | FaceMeX',
+    description: 'Read FaceMeX guidance for responsible AI use in learning, teaching and career preparation.',
   },
   '/screenshot-policy': {
     title: 'Screenshot and Recording Policy | FaceMeX',
