@@ -180,15 +180,11 @@ function renderSiteFooter(canonicalFor) {
   `;
 }
 
-function renderHomeShowcase(canonicalFor, landingPages) {
+function renderHomeShowcase(canonicalFor) {
   const stories = [
     { id: 'watch-lessons', title: 'Watch lessons from your workspace.', description: 'Explore learning videos from the Watch lessons area in the FaceMeX workspace.', image: '/images/facemex-watch-lessons.webp', alt: 'FaceMeX workspace sidebar open to Watch lessons with a trial balance lesson.', href: '/ai/job-assistant' },
     { id: 'modes', title: 'Choose a mode that fits your goals.', description: 'Switch between Student, Teacher and Career modes for explanations and support suited to the task.', image: '/images/facemex-modes.webp', alt: 'FaceMeX mode selection showing Student, Teacher and Career options.', href: '/ai/job-assistant' },
   ];
-  const relatedLinks = landingPages
-    .filter((page) => page.path !== '/')
-    .map((page) => `<li><a href="${escapeHtml(canonicalFor(page.path))}">${escapeHtml(page.heading)}</a></li>`);
-  relatedLinks.push(`<li><a href="${escapeHtml(canonicalFor('/resources'))}">Learning and career guides</a></li>`);
 
   return `
     <div class="seo-home-content">
@@ -227,10 +223,6 @@ function renderHomeShowcase(canonicalFor, landingPages) {
           <article><h3>Responsible AI use</h3><p>AI responses can be incomplete or incorrect. Check important information and use FaceMeX in line with the guidance provided.</p><a href="${escapeHtml(canonicalFor('/responsible-ai-use'))}">Learn more <span aria-hidden="true">→</span></a></article>
         </div>
       </section>
-      <nav aria-label="Explore public FaceMeX pages" class="seo-home-related">
-        <h2>Explore learning and career resources</h2>
-        <ul>${relatedLinks.join('')}</ul>
-      </nav>
     </div>
   `;
 }
@@ -259,7 +251,7 @@ function renderStaticPage(route, seoData) {
             </figure>
           </div>
         </section>
-        ${renderHomeShowcase(canonicalFor, seoLandingPages)}
+        ${renderHomeShowcase(canonicalFor)}
       </main>
     `;
     structuredData = createHomeSchema(SEO_SITE_ORIGIN);

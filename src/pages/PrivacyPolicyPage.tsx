@@ -1,4 +1,5 @@
-import Navbar from '@/components/layout/Navbar';
+import { Link } from 'react-router-dom';
+import { SeoSiteFrame } from '@/components/seo/SeoSiteFrame';
 import './PrivacyPolicyPage.css';
 
 const sections = [
@@ -15,11 +16,14 @@ const sections = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="privacy-policy-page">
-      <Navbar />
-      <main className="privacy-policy-main">
+    <SeoSiteFrame>
+      <main id="main-content" className="privacy-policy-main">
+        <nav className="privacy-policy-breadcrumb" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Privacy Policy</span>
+        </nav>
         <header className="privacy-policy-hero">
-          <div className="privacy-policy-icon" aria-hidden="true">F</div>
           <p className="privacy-policy-eyebrow">FaceMeX · Learning and career tools</p>
           <h1>Privacy Policy</h1>
           <p className="privacy-policy-summary">
@@ -190,6 +194,6 @@ export default function PrivacyPolicyPage() {
           <a href="/tos">Read the FaceMeX Terms of Service</a>
         </footer>
       </main>
-    </div>
+    </SeoSiteFrame>
   );
 }

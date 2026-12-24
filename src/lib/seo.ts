@@ -434,6 +434,7 @@ export function getSeoArticle(path: string) {
 export function isPublicSeoPath(path: string) {
   const normalizedPath = path.replace(/\/+$/, '') || '/';
   return normalizedPath === '/' ||
+    normalizedPath === '/facemex-plus' ||
     normalizedPath === '/resources' ||
     Boolean(getSeoPage(normalizedPath)) ||
     Boolean(getSeoArticle(normalizedPath));
@@ -463,6 +464,10 @@ export const nonIndexableSeoRoutes: Record<string, { title: string; description:
   '/privacy': {
     title: 'Privacy Policy | FaceMeX',
     description: 'Learn how FaceMeX handles account details, learning materials and AI requests across its education and career features.',
+  },
+  '/facemex-plus': {
+    title: 'FaceMeX Plans and Pricing | FaceMeX',
+    description: 'Compare FaceMeX Plus, Pro and teacher plans, review monthly pricing and choose the plan that fits your learning or teaching needs.',
   },
   '/ethics': {
     title: 'Responsible AI Use | FaceMeX',

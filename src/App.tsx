@@ -95,9 +95,10 @@ function PublicHomeRoute() {
 }
 
 function PublicSignupRoute() {
+  const location = useLocation();
   const { isAuthenticated } = useAuthStore();
   return isAuthenticated
-    ? <Navigate to={DEFAULT_AUTHENTICATED_ROUTE} replace />
+    ? <Navigate to={getAuthenticatedReturnTo(location.search)} replace />
     : <AuthPage />;
 }
 
@@ -408,14 +409,7 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/facemex-plus"
-          element={
-            <ProtectedRoute>
-              <FacemexPlusPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/facemex-plus" element={<FacemexPlusPage />} />
         <Route
           path="/enterprise"
           element={
