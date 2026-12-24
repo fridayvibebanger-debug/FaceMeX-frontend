@@ -1229,6 +1229,44 @@ test('normalizes duplicate currency symbols without changing mathematical delimi
   assert.equal(answer, 'Totals: R1,250, $99, R500, and R75. Math: $$x = 2$$ and \\(y = 3\\).');
 });
 
+test('preserves correct South African rand formatting and ordinary English capitalization', async (t) => {
+  const examples = [
+    ['A', 'The registration fee is R125.'],
+    ['B', 'You should remember to register your company.'],
+    ['C', 'The company requires R5,000 to operate.'],
+    ['D', 'For example, the registration process requires documents.'],
+    ['E', 'Revenue increased from R2,500 to R5,000.'],
+    ['F', 'Remember that your returns must be submitted annually.'],
+    ['G', 'The subscription costs R99 per month and R250 for Pro.'],
+    ['H', 'Your company requires R1.5 million in investment.'],
+    ['I', 'The word registration must never become RegistRation.'],
+    ['J', 'Revenue is R10,000. The business requires proper records.'],
+  ];
+
+  for (const [name, input] of examples) {
+    await t.test(name, () => {
+      assert.equal(normalizeWorkspaceAnswerForDisplay(input), input);
+    });
+  }
+});
+
+test('normalizes only malformed currency prefixes and protects code, links, URLs, and math', () => {
+  const answer = normalizeWorkspaceAnswerForDisplay(
+    'Totals: R $$1,250, $ $99, R R500, and $ R75. ' +
+      'Text: remember to register. Code: `R $$10`. ' +
+      'Link: [R $$20](https://example.com/R$$20). ' +
+      'URL: https://example.com/R$$30. Math: $$x = 2$$.',
+  );
+  assert.equal(
+    answer,
+    'Totals: R1,250, $99, R500, and R75. ' +
+      'Text: remember to register. Code: `R $$10`. ' +
+      'Link: [R $$20](https://example.com/R$$20). ' +
+      'URL: https://example.com/R$$30. Math: $$x = 2$$.',
+  );
+  assert.equal(normalizeWorkspaceAnswerForDisplay('An ordinary r is not a currency marker: r$20.'), 'An ordinary r is not a currency marker: r$20.');
+});
+
 test('validates selectable follow-ups and leaves malformed markers as safe text', () => {
   assert.deepEqual(parseWorkspaceFollowUp(
     'I can tailor this further.\n[[FOLLOW_UP: Which version? | Wings | Drumsticks]]',

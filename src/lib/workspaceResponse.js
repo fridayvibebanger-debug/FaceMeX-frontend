@@ -1223,15 +1223,14 @@ function isMachineResponseJson(text) {
 }
 
 function normalizeRepeatedCurrencyMarkers(text) {
-  const withLocalCurrencyNormalized = String(text).replace(/R\s*\$+(?=\s*\d)/gi, 'R');
-  const normalizeText = (value) => value.replace(
-    /(?:R\s*){2,}|R\s*\$+|\$\s*R|\$\s*\$+(?=\s*\d)/gi,
-    (marker) => /R/i.test(marker) ? 'R' : '$',
-  );
-  const mathPattern = /(\$\$(?=[^$]*(?:[=+\-*/^_×÷√]|\\[a-zA-Z]+))[^$]*?\$\$(?!\s*\d)|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\])/g;
-  return withLocalCurrencyNormalized.split(mathPattern).map((part, index) =>
-    index % 2 === 1 ? part : normalizeText(part)
-  ).join('');
+  const protectedPattern = /(```[\s\S]*?```|`[^`\n]*`|\[[^\]\n]*\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s)\]}]+|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\]|\$\$(?=[^$]*(?:[=+\-*/^_×÷√]|\\[a-zA-Z]+))[^$]*?\$\$(?!\s*\d))/g;
+  const duplicateCurrencyPrefix = /(?:(?:R\s*){2,}|R\s*\$+|\$\s*R|\$\s*\$+)(?=\s*\d)/g;
+  return String(text).split(protectedPattern).map((part, index) => {
+    if (index % 2 === 1) return part;
+    return part.replace(duplicateCurrencyPrefix, (marker) =>
+      marker.includes('R') ? 'R' : '$'
+    );
+  }).join('');
 }
 
 export function normalizeWorkspaceAnswerForDisplay(answer, prompt = '') {

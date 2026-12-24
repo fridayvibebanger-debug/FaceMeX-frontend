@@ -1,0 +1,1 @@
+import{r as i,j as e}from"./index-uG5dh_8y.js";import{c as o}from"./ai-CaVPpAyZ.js";function a(){const[t,s]=i.useState("");async function n(){const r=await o("Hello");s(JSON.stringify(r,null,2))}return e.jsxs("div",{children:[e.jsx("h1",{children:"DeepSeek Test"}),e.jsx("button",{onClick:n,children:"Test DeepSeek"}),e.jsx("pre",{children:t})]})}export{a as default};

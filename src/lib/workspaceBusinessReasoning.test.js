@@ -518,6 +518,8 @@ test('strict accuracy guidance uses only explicitly supplied current sources', (
 test('current-information requests ask the AI provider for live retrieval', () => {
   assert.equal(workspaceNeedsCurrentInformation('What is the latest exchange rate today?'), true);
   assert.equal(workspaceNeedsCurrentInformation('Explain how to write an essay.'), false);
+  assert.equal(workspaceNeedsCurrentInformation('What documents do I need?', 'I want to register my business in South Africa.'), true);
+  assert.equal(workspaceNeedsCurrentInformation('What documents do I need?'), false);
 
   const guidance = buildWorkspaceAccuracyInstruction(
     'What is the latest exchange rate today?',
@@ -526,6 +528,40 @@ test('current-information requests ask the AI provider for live retrieval', () =
   assert.match(guidance, /A live web search was requested/i);
   assert.match(guidance, /If no usable results are returned/i);
   assert.match(guidance, /request date as the source publication date/i);
+});
+
+test('jurisdiction-sensitive and regulated questions request current retrieval', () => {
+  const prompts = [
+    'I want to register my business. What steps should I take?',
+    'What are the current SARS tax thresholds?',
+    'What does South African employment law require?',
+    'How do I apply for a work visa?',
+    'What are the current healthcare eligibility rules?',
+    'What are the government grant requirements?',
+    'What documents are needed for university admission?',
+    'What is the business licence fee?',
+  ];
+
+  for (const prompt of prompts) {
+    assert.equal(workspaceNeedsCurrentInformation(prompt), true, prompt);
+  }
+  assert.equal(workspaceNeedsCurrentInformation('Explain how to write an essay.'), false);
+});
+
+test('jurisdiction and business-registration guidance uses conversation context without inventing evidence', () => {
+  const guidance = buildWorkspaceQualityInstruction(
+    'User: I am in South Africa.\nUser: I want to register my business. What steps should I take?',
+  );
+  assert.match(guidance, /Identify the jurisdiction from the current question and relevant conversation context/i);
+  assert.match(guidance, /If the jurisdiction is not clear.*ask one focused country question/i);
+  assert.match(guidance, /first-time founder, existing or dormant entity, multiple shareholders/i);
+  assert.match(guidance, /verified registration steps, fees, documents, tax registration, continuing compliance/i);
+  assert.match(guidance, /https:\/\/www\.cipc\.co\.za\//i);
+  assert.match(guidance, /https:\/\/www\.sars\.gov\.za\//i);
+  assert.match(guidance, /These are source-finding priorities, not proof that a page was consulted/i);
+  assert.match(guidance, /applicable effective date only when the source provides it/i);
+  assert.match(guidance, /uppercase R only as a currency prefix immediately before a numeric amount/i);
+  assert.match(guidance, /never capitalize or replace the letter r inside words/i);
 });
 
 test('high-risk claims require current authoritative verification or explicit uncertainty', () => {

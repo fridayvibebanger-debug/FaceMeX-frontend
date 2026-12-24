@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   formatWorkspaceMath,
   formatWorkspaceMathForBoard,
+  isWorkspaceChecklistList,
   parseWorkspaceMarkdown,
   renderWorkspaceMathML,
   tokenizeWorkspaceInline,
@@ -53,6 +54,19 @@ test('groups wrapped Markdown text, headings, lists, tables, and code without dr
       '**Light-dependent reactions:** Chlorophyll absorbs light energy. Water molecules are split, releasing oxygen and producing energy-carrying molecules.',
       '**Calvin cycle:** Carbon dioxide is used to build sugars, using energy from the first stage.',
     ],
+  });
+
+  test('only renders checklist controls for explicitly requested or titled checklists', () => {
+    const plainList = parseWorkspaceMarkdown('- First point\n- Second point');
+    const mixedResponse = parseWorkspaceMarkdown('## Quick checklist\n- First task\n\n## Notes\n- Supporting detail');
+    const numberedTasks = parseWorkspaceMarkdown('## Tasks\n1. First task');
+
+    assert.equal(isWorkspaceChecklistList('Explain these points', plainList, 0), false);
+    assert.equal(isWorkspaceChecklistList('Create a quick checklist', plainList, 0), true);
+    assert.equal(isWorkspaceChecklistList('', mixedResponse, 1), true);
+    assert.equal(isWorkspaceChecklistList('', mixedResponse, 3), false);
+    assert.equal(isWorkspaceChecklistList('', numberedTasks, 1), true);
+    assert.equal(isWorkspaceChecklistList('Create a checklist', [], 0), false);
   });
   const table = blocks.find((block) => block.type === 'table');
   assert.deepEqual(table.headers, ['Pathway', 'What you study', 'Example role']);

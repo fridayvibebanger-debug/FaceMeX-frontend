@@ -15,6 +15,7 @@ export type WorkspaceInlineToken =
   | { type: 'link' | 'image'; text: string; href: string };
 
 export function parseWorkspaceMarkdown(source: string): WorkspaceMarkdownBlock[];
+export function isWorkspaceChecklistList(sourcePrompt: string, blocks: WorkspaceMarkdownBlock[], listIndex: number): boolean;
 export function formatWorkspaceMath(source: string): string;
 export function formatWorkspaceMathForBoard(source: string): string;
 export function renderWorkspaceMathML(source: string, display?: boolean): string;

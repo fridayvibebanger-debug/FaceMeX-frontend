@@ -92,6 +92,12 @@ export function isTierAtLeast(tier, minimumTier) {
   return TIER_ORDER[current] >= TIER_ORDER[minimum];
 }
 
+export function getWorkspaceAttachmentLimit(tier) {
+  if (isTierAtLeast(tier, 'pro')) return 10;
+  if (isTierAtLeast(tier, 'plus')) return 3;
+  return 1;
+}
+
 export function resolveTeacherSubscriptionPlan(profile, now = Date.now()) {
   const plan = String(profile?.subscription_plan || '').trim().toLowerCase();
   if (!TEACHER_PLANS.has(plan) || profile?.is_active === false) return null;
