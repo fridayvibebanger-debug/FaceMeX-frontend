@@ -28,6 +28,7 @@ interface NotificationState {
   load: () => Promise<void>;
   read: (id: string) => Promise<void>;
   readAll: () => Promise<void>;
+  deleteAll: () => Promise<void>;
 }
 
 let socket: Socket | null = null;
@@ -59,9 +60,8 @@ function normalizeNotificationType(value: unknown): Notification['type'] {
     case 'endorsement':
     case 'schedule':
     case 'career_guidance':
-      return value;
     case 'career-guidance':
-      return 'career_guidance';
+      return value === 'career-guidance' ? 'career_guidance' : value;
     default:
       return 'message';
   }
@@ -190,5 +190,9 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   readAll: async () => {
     await api.post('/api/notifications/read-all')
     get().markAllAsRead()
+  },
+  deleteAll: async () => {
+    await api.delete('/api/notifications')
+    set({ notifications: [], allNotifications: [], unreadCount: 0 })
   }
 }));

@@ -1,5 +1,8 @@
+import { useState, type ReactNode } from 'react';
+import { Check } from 'lucide-react';
 import {
   formatWorkspaceMath,
+  isWorkspaceChecklistList,
   parseWorkspaceMarkdown,
   renderWorkspaceMathML,
   tokenizeWorkspaceInline,
@@ -10,6 +13,49 @@ type WorkspaceAnswerProps = {
   content: string;
   sourcePrompt?: string;
 };
+
+type WorkspaceChecklistProps = {
+  items: string[];
+  renderItem: (item: string) => ReactNode;
+};
+
+export function WorkspaceChecklist({ items, renderItem }: WorkspaceChecklistProps) {
+  const [completedItems, setCompletedItems] = useState<Set<number>>(() => new Set());
+
+  const toggleItem = (index: number) => {
+    setCompletedItems((current) => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  };
+
+  return (
+    <ul className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#232323] px-3 sm:px-4">
+      {items.map((item, index) => {
+        const isCompleted = completedItems.has(index);
+        const itemText = item.replace(/^\s*\[[ xX]\]\s+/, '');
+        return (
+          <li key={`checklist-item-${index}`} className="flex items-start gap-3 border-b border-white/[0.07] py-3 last:border-0">
+            <button
+              type="button"
+              aria-label={`${isCompleted ? 'Mark incomplete' : 'Mark complete'}: ${itemText}`}
+              aria-pressed={isCompleted}
+              onClick={() => toggleItem(index)}
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${isCompleted ? 'border-white bg-white text-[#232323]' : 'border-white/35 bg-transparent text-transparent hover:border-white/70'}`}
+            >
+              {isCompleted && <Check aria-hidden="true" size={12} strokeWidth={2.5} />}
+            </button>
+            <span className={`min-w-0 flex-1 break-words [overflow-wrap:anywhere] ${isCompleted ? 'text-white/50 line-through' : 'text-white/85'}`}>
+              {renderItem(itemText)}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function isSafeLink(value: string) {
   try {
@@ -56,6 +102,9 @@ export default function WorkspaceAnswer({ content, sourcePrompt = '' }: Workspac
         }
         if (block.type === 'paragraph') return <p key={key} className="break-words">{renderInline(block.text)}</p>;
         if (block.type === 'list') {
+          if (isWorkspaceChecklistList(sourcePrompt, blocks, index)) {
+            return <WorkspaceChecklist key={key} items={block.items} renderItem={renderInline} />;
+          }
           const List = block.ordered ? 'ol' : 'ul';
           return (
             <List key={key} start={block.ordered ? block.start : undefined} className={`${block.ordered ? 'list-decimal' : 'list-disc'} space-y-2 pl-6 marker:text-white/60`}>

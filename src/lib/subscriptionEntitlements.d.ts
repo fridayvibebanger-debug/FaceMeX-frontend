@@ -55,6 +55,7 @@ export function resolveWorkspaceAccessTier(
 ): EntitlementTier;
 
 export function isTierAtLeast(tier: string | null | undefined, minimumTier: string): boolean;
+export function getWorkspaceAttachmentLimit(tier: string | null | undefined): number;
 export function resolveTeacherSubscriptionPlan(
   profile: SubscriptionProfile | null | undefined,
   now?: number

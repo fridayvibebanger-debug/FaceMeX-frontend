@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  getWorkspaceAttachmentLimit,
   isTierAtLeast,
   resolveSubscriptionTier,
   resolveWorkspaceAccessTier,
   resolveTeacherSubscriptionPlan,
 } from './subscriptionEntitlements.js';
+
+test('sets workspace image and document limits by subscription tier', () => {
+  assert.equal(getWorkspaceAttachmentLimit('free'), 1);
+  assert.equal(getWorkspaceAttachmentLimit('plus'), 3);
+  assert.equal(getWorkspaceAttachmentLimit('pro'), 10);
+  assert.equal(getWorkspaceAttachmentLimit('creator'), 10);
+});
 
 test('keeps a lifetime Pro profile active when its expiry is null', () => {
   assert.equal(resolveSubscriptionTier({

@@ -66,6 +66,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { getWorkspaceAttachmentLimit } from '@/lib/subscriptionEntitlements.js';
 import UniversalComposer, {
   type ComposerMenuOption,
   type ComposerMode,
@@ -165,10 +166,12 @@ import {
 } from '@/lib/workspaceGraph';
 import {
   formatWorkspaceMath,
+  isWorkspaceChecklistList,
   parseWorkspaceMarkdown,
   renderWorkspaceMathML,
   tokenizeWorkspaceInline,
 } from '@/lib/workspaceMarkdown';
+import { WorkspaceChecklist } from '@/components/workspace-ai/WorkspaceAnswer';
 import {
   createMathAnswerFeedback,
   createQuadraticDiagnostic,
@@ -545,7 +548,6 @@ const savedCategoryLabels: Record<SavedCategory, string> = {
   institution_applications: 'Applications',
 };
 
-const MAX_WORKSPACE_IMAGES = 4;
 const MAX_IMAGE_SIZE_MB = 12;
 
 const PRIORITY_AREAS = [
@@ -4766,6 +4768,15 @@ function ChatGPTStyleText({
       return <p key={`paragraph-${index}`} className="break-words text-white/85">{renderInlineText(block.text, onLinkClick)}</p>;
     }
     if (block.type === 'list') {
+      if (isWorkspaceChecklistList(sourcePrompt || '', parsedBlocks, index)) {
+        return (
+          <WorkspaceChecklist
+            key={`list-${index}`}
+            items={block.items}
+            renderItem={(item) => renderInlineText(item, onLinkClick)}
+          />
+        );
+      }
       const List = block.ordered ? 'ol' : 'ul';
       return (
         <List
@@ -5575,6 +5586,7 @@ export default function AIJobAssistantPage() {
 
   const currentTier = normalizeTier(tier);
   const creatorPlus = isCreatorPlusTier(currentTier, hasTier);
+  const workspaceAttachmentLimit = getWorkspaceAttachmentLimit(currentTier);
   const deepSeekLimit = getDeepSeekDailyLimit(currentTier, hasTier);
   const mexaPlan = currentTier;
   const mexaPlanLabel = formatTierLabel(mexaPlan);
@@ -5642,6 +5654,10 @@ export default function AIJobAssistantPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messageFeedback, setMessageFeedback] = useState<Record<string, 'positive' | 'negative'>>({});
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+  const [newSessionDialogOpen, setNewSessionDialogOpen] = useState(false);
+  const [creatingNewSession, setCreatingNewSession] = useState(false);
+  const [chatPendingDelete, setChatPendingDelete] = useState<ChatSession | null>(null);
+  const [deletingChat, setDeletingChat] = useState(false);
   const [pinnedChatIds, setPinnedChatIds] = useState<string[]>([]);
   const [lockedChatIds, setLockedChatIds] = useState<string[]>([]);
   const [lockedChatsOpen, setLockedChatsOpen] = useState(false);
@@ -5989,16 +6005,16 @@ export default function AIJobAssistantPage() {
         size: frame.size,
         dataUrl: frame.dataUrl,
       };
-      if (selectedImages.length >= MAX_WORKSPACE_IMAGES) {
+      if (selectedImages.length >= workspaceAttachmentLimit) {
         toast({
-          title: 'Image limit reached',
-          description: `Remove an attachment first. FaceMeX supports up to ${MAX_WORKSPACE_IMAGES} images per message.`,
+          title: 'Attachment limit reached',
+          description: `Remove an attachment first. Your plan supports up to ${workspaceAttachmentLimit} images or documents per message.`,
           variant: 'destructive',
         });
         return;
       }
 
-      setSelectedImages((previous) => [...previous, image].slice(0, MAX_WORKSPACE_IMAGES));
+      setSelectedImages((previous) => [...previous, image].slice(0, workspaceAttachmentLimit));
       setPrompt((previous) => previous.trim() ? previous : 'Please analyze this shared screen and help me understand what I am seeing.');
       window.setTimeout(() => composerTextareaRef.current?.focus(), 0);
       toast({
@@ -6013,7 +6029,7 @@ export default function AIJobAssistantPage() {
         variant: 'destructive',
       });
     }
-  }, [location.pathname, location.search, navigate, selectedImages.length]);
+  }, [location.pathname, location.search, navigate, selectedImages.length, workspaceAttachmentLimit]);
 
   useEffect(() => {
     let cancelled = false;
@@ -6590,18 +6606,25 @@ export default function AIJobAssistantPage() {
 
     if (!files.length) return;
 
-    const remaining = MAX_WORKSPACE_IMAGES - selectedImages.length;
+    const remaining = workspaceAttachmentLimit - selectedImages.length;
 
     if (remaining <= 0) {
       toast({
         title: 'Attachment limit reached',
-        description: `You can upload up to ${MAX_WORKSPACE_IMAGES} attachments.`,
+        description: `Your plan supports up to ${workspaceAttachmentLimit} images or documents per message. Remove an attachment to add another.`,
         variant: 'destructive',
       });
       return;
     }
 
     const filesToUse = files.slice(0, remaining);
+    if (files.length > remaining) {
+      toast({
+        title: 'Attachment limit reached',
+        description: `Only ${remaining} more ${remaining === 1 ? 'file can' : 'files can'} be added. Your plan supports ${workspaceAttachmentLimit} images or documents per message.`,
+        variant: 'destructive',
+      });
+    }
     const tooLarge = filesToUse.find((file) => file.size > MAX_IMAGE_SIZE_MB * 1024 * 1024);
 
     if (tooLarge) {
@@ -6615,7 +6638,7 @@ export default function AIJobAssistantPage() {
 
     try {
       const converted = await Promise.all(filesToUse.map(imageFileToWorkspaceImage));
-      setSelectedImages((prev) => [...prev, ...converted].slice(0, MAX_WORKSPACE_IMAGES));
+      setSelectedImages((prev) => [...prev, ...converted].slice(0, workspaceAttachmentLimit));
 
       const imageCount = converted.filter((file) => file.type.startsWith('image/')).length;
       if (imageCount) {
@@ -7284,8 +7307,8 @@ export default function AIJobAssistantPage() {
       return;
     }
 
-    if (selectedImages.length >= MAX_WORKSPACE_IMAGES) {
-      setScreenShareError(`Remove an attachment first. FaceMeX supports up to ${MAX_WORKSPACE_IMAGES} images per message.`);
+    if (selectedImages.length >= workspaceAttachmentLimit) {
+      setScreenShareError(`Remove an attachment first. Your plan supports up to ${workspaceAttachmentLimit} images or documents per message.`);
       return;
     }
 
@@ -7406,6 +7429,16 @@ export default function AIJobAssistantPage() {
       title: 'New chat opened',
       description: 'Your previous chat stays in Recent.',
     });
+  };
+
+  const confirmNewSession = async () => {
+    setCreatingNewSession(true);
+    try {
+      await openNewChatCard();
+      setNewSessionDialogOpen(false);
+    } finally {
+      setCreatingNewSession(false);
+    }
   };
 
   const openChatSession = (session: ChatSession) => {
@@ -7581,8 +7614,7 @@ export default function AIJobAssistantPage() {
     }
   };
 
-  const deleteRecentChat = async (session: ChatSession) => {
-    if (!window.confirm(`Delete "${session.title || 'New chat'}"? This cannot be undone.`)) return;
+  const deleteRecentChat = async (session: ChatSession): Promise<boolean> => {
     try {
       if (session.remote) await deleteWorkspaceConversation(session.id);
       const remaining = chatSessions.filter((item) => item.id !== session.id);
@@ -7607,9 +7639,21 @@ export default function AIJobAssistantPage() {
         }
       }
       toast({ title: 'Chat deleted', description: 'The conversation was removed.' });
+      return true;
     } catch (error: any) {
       console.error('FaceMeX could not delete this conversation', error);
       toast({ title: 'Delete failed', description: error?.message || 'The conversation was not deleted.', variant: 'destructive' });
+      return false;
+    }
+  };
+
+  const confirmDeleteRecentChat = async () => {
+    if (!chatPendingDelete) return;
+    setDeletingChat(true);
+    try {
+      if (await deleteRecentChat(chatPendingDelete)) setChatPendingDelete(null);
+    } finally {
+      setDeletingChat(false);
     }
   };
 
@@ -7734,7 +7778,11 @@ export default function AIJobAssistantPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void deleteRecentChat(session)}
+                  onClick={() => {
+                    setChatActionsId(null);
+                    if (mobile) setJobsOpen(false);
+                    setChatPendingDelete(session);
+                  }}
                   className={`col-span-2 flex min-h-9 items-center gap-2 rounded-lg px-2 text-left text-xs text-red-500 transition ${
                     dark ? 'hover:bg-red-500/10' : 'hover:bg-red-50'
                   }`}
@@ -8192,6 +8240,15 @@ export default function AIJobAssistantPage() {
     const hasDocuments = attachedImages.some((file) => !file.type.startsWith('image/'));
     const promptHistory = options?.contextMessages ?? messages;
 
+    if (attachedImages.length > workspaceAttachmentLimit) {
+      toast({
+        title: 'Attachment limit reached',
+        description: `Your plan supports up to ${workspaceAttachmentLimit} images or documents per message. Remove extra attachments before sending.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
     if (!cleanPrompt && !hasAttachments) return;
 
     const finalPrompt =
@@ -8248,7 +8305,13 @@ export default function AIJobAssistantPage() {
       : promptWithDocumentContext;
 
     const intent = detectIntent(finalPrompt, hasAttachments);
-    const currentInformationRequest = workspaceNeedsCurrentInformation(finalPrompt);
+    const recentUserContext = promptHistory
+      .filter((message) => message.role === 'user')
+      .slice(-3)
+      .map((message) => String(message.content || '').slice(-1200))
+      .join('\n');
+    const accuracyContextPrompt = [recentUserContext, finalPrompt].filter(Boolean).join('\n');
+    const currentInformationRequest = workspaceNeedsCurrentInformation(finalPrompt, recentUserContext);
     const trimmedPrompt = finalPrompt.trim();
     const isLearningFollowUp =
       /^(?:(?:why|how|what|can you explain|please explain|explain)\b.*\b(?:that|it|this|those|these|step|example|method)\b|make it (?:simpler|clearer|more advanced)\b|explain (?:more simply|more clearly|simply)\b|go deeper\b|give me a more advanced explanation of that topic\b|my answer\b|i tried this practice\b)/i.test(trimmedPrompt) ||
@@ -8704,7 +8767,7 @@ Keep the question visible and do not reveal its solution elsewhere in the answer
 
 FaceMeX intelligence rules:
 - Current date and time: ${workspaceSastTimestamp()}. Use this to interpret "today" and date-sensitive questions; it is not evidence that a fact is current.
-- For current, latest, recent or research requests, use the live-search task and cite only sources actually returned. Prefer relevant primary sources, distinguish source publication dates from retrieval time, and state clearly when no usable source is available.
+- For current, latest, recent, jurisdiction-specific or research requests, use the live-search task and cite only sources actually returned. Identify the governing country from the relevant conversation before giving legal, tax, employment, government, healthcare, education-admission, immigration, funding, licensing or fee guidance. Prefer the responsible official primary source, distinguish its effective/publication/update date from retrieval time, and state clearly when no usable source or date is available.
 - Do not present model memory or undated results as current. Do not volunteer changeable facts as current unless supported by live search or verified FaceMeX data.
 - Proofread each reply for standard spelling and capitalization; never capitalize letters randomly within words.
 - Behave like a polished ChatGPT-style assistant, but focused on FaceMeX users: jobs, students, founders, funding, applications, business and daily practical help.
@@ -8741,7 +8804,7 @@ ${buildWorkspaceQualityInstruction([
   projectHistoryContext,
   finalPrompt,
 ].join('\n'))}
-${buildWorkspaceAccuracyInstruction(finalPrompt, {
+${buildWorkspaceAccuracyInstruction(currentInformationRequest ? accuracyContextPrompt : finalPrompt, {
   retrievalStatus: currentInformationRequest ? 'requested' : 'not_attempted',
 })}
 ${mathematicsLearningGuidance}
@@ -9872,7 +9935,7 @@ Apply link: ${job.applyUrl}`;
 
     return (
       <div className="mb-3 grid grid-cols-2 gap-2">
-        {images.slice(0, 4).map((image) => (
+        {images.map((image) => (
           <div
             key={image.id}
             className="overflow-hidden rounded-xl border border-black/5 bg-slate-100 dark:border-white/10 dark:bg-white/[0.06]"
@@ -13140,7 +13203,7 @@ Start with the most useful next action. Do not invent personal details, course r
           </div>
           <button
             type="button"
-            onClick={openNewChatCard}
+            onClick={() => setNewSessionDialogOpen(true)}
             className="fm-sidebar-new-chat mb-3 flex h-10 w-full items-center gap-3 rounded-lg border border-[#e5e5e5] bg-white px-3 text-left text-sm font-medium text-[#444] transition hover:bg-[#ececeb] hover:text-[#222]"
           >
             <Edit3 className="h-4 w-4 shrink-0" />
@@ -14122,6 +14185,78 @@ Start with the most useful next action. Do not invent personal details, course r
               />
             )}
           </footer>
+          <Dialog
+            open={newSessionDialogOpen}
+            onOpenChange={(open) => {
+              if (!creatingNewSession) setNewSessionDialogOpen(open);
+            }}
+          >
+            <DialogContent className="w-[calc(100%-2rem)] max-w-md gap-5 border-white/10 bg-[#090909] p-6 text-white shadow-2xl [&>button]:text-white/60">
+              <div className="space-y-2 pr-7">
+                <DialogTitle className="text-base font-semibold text-white">Start a new AI session?</DialogTitle>
+                <DialogDescription className="text-sm leading-6 text-white/60">
+                  Your current conversation will stay in Recent chats.
+                </DialogDescription>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={creatingNewSession}
+                  onClick={() => setNewSessionDialogOpen(false)}
+                  className="border-white/10 bg-[#151515] text-white hover:bg-[#242424] hover:text-white"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={creatingNewSession}
+                  onClick={() => void confirmNewSession()}
+                  className="bg-white text-black hover:bg-white/90"
+                >
+                  {creatingNewSession ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Edit3 className="mr-2 h-4 w-4" />}
+                  New session
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog
+            open={Boolean(chatPendingDelete)}
+            onOpenChange={(open) => {
+              if (!open && !deletingChat) setChatPendingDelete(null);
+            }}
+          >
+            <DialogContent className="w-[calc(100%-2rem)] max-w-md gap-5 border-white/10 bg-[#090909] p-6 text-white shadow-2xl [&>button]:text-white/60">
+              <div className="space-y-2 pr-7">
+                <DialogTitle className="text-base font-semibold text-white">Delete this chat?</DialogTitle>
+                <DialogDescription className="text-sm leading-6 text-white/60">
+                  Delete "{chatPendingDelete?.title || 'New chat'}"? This cannot be undone.
+                </DialogDescription>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={deletingChat}
+                  onClick={() => setChatPendingDelete(null)}
+                  className="border-white/10 bg-[#151515] text-white hover:bg-[#242424] hover:text-white"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={deletingChat}
+                  onClick={() => void confirmDeleteRecentChat()}
+                  className="bg-red-600 text-white hover:bg-red-500"
+                >
+                  {deletingChat && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Delete chat
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
           <Dialog
             open={voiceModeOpen}
             onOpenChange={(open) => {
@@ -15168,7 +15303,7 @@ Start with the most useful next action. Do not invent personal details, course r
                 type="button"
                 onClick={() => {
                   setJobsOpen(false);
-                  openNewChatCard();
+                  setNewSessionDialogOpen(true);
                 }}
                 className="mb-3 flex w-full items-center gap-3 rounded-lg border border-white/10 bg-[#212121] px-3 py-2.5 text-left text-sm font-medium text-white transition hover:bg-[#2a2a2a]"
               >

@@ -189,6 +189,20 @@ export function parseWorkspaceMarkdown(source) {
   return blocks;
 }
 
+export function isWorkspaceChecklistList(sourcePrompt, blocks, listIndex) {
+  if (blocks[listIndex]?.type !== 'list') return false;
+  const checklistPattern = /\b(?:quick\s+)?checklist\b|\bto[\s-]?do list\b|\btask list\b/i;
+  if (checklistPattern.test(sourcePrompt || '')) return true;
+
+  const sectionPattern = /\b(?:quick\s+)?checklist\b|\baction items?\b|\btasks?\b/i;
+  for (let index = listIndex - 1; index >= 0; index -= 1) {
+    const block = blocks[index];
+    if (block.type === 'heading') return sectionPattern.test(block.text);
+    if (block.type === 'paragraph' && sectionPattern.test(block.text)) return true;
+  }
+  return false;
+}
+
 function unicodeScript(value, mapping) {
   return [...value].map((character) => mapping[character] || character).join('');
 }

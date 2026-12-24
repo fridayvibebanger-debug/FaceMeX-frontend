@@ -174,7 +174,7 @@ export function buildWorkspaceBusinessInstruction(prompt?: string): string;
 export function createBusinessCalculationAnswer(prompt: string): string | null;
 export function createDeliveryProfitAnswer(prompt: string): string | null;
 export function buildWorkspaceQualityInstruction(prompt?: string): string;
-export function workspaceNeedsCurrentInformation(prompt?: string): boolean;
+export function workspaceNeedsCurrentInformation(prompt?: string, conversationContext?: string): boolean;
 export function buildWorkspaceAccuracyInstruction(
   prompt?: string,
   options?: {
