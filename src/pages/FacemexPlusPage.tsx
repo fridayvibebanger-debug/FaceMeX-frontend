@@ -3,6 +3,7 @@ import type { TouchEvent as ReactTouchEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check } from 'lucide-react';
 import { createYocoCheckoutSession } from '@/utils/billing';
+import { useAuthStore } from '@/store/authStore';
 import { useUserStore } from '@/store/userStore';
 
 type PlanKey = 'plus' | 'pro';
@@ -104,6 +105,7 @@ export function hasFeatureAccess(feature: string, userPlan?: string | null): boo
 export default function FacemexPlusPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated, isInitialized } = useAuthStore();
   const { tier, loadMe, activateTeacherPlan } = useUserStore();
   const userPlan = normalizePlan(tier);
   const [processingPlan, setProcessingPlan] = useState<PlanKey | null>(null);
@@ -135,6 +137,10 @@ export default function FacemexPlusPage() {
     }
   };
 
+  const requestAccount = (returnTo: string) => {
+    navigate(`/signup?returnTo=${encodeURIComponent(returnTo)}`);
+  };
+
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const redirectUrl = params.get('redirectUrl');
@@ -144,6 +150,11 @@ export default function FacemexPlusPage() {
     }
 
     if (params.get('checkout') !== 'success') return;
+    if (!isInitialized) return;
+    if (!isAuthenticated) {
+      navigate(`/login?returnTo=${encodeURIComponent(`${location.pathname}${location.search}`)}`, { replace: true });
+      return;
+    }
 
     if (isTeacherAudience) {
       const paidPlan = params.get('plan');
@@ -187,9 +198,15 @@ export default function FacemexPlusPage() {
     return () => {
       cancelled = true;
     };
-  }, [activateTeacherPlan, isTeacherAudience, loadMe, location.search, navigate]);
+  }, [activateTeacherPlan, isAuthenticated, isInitialized, isTeacherAudience, loadMe, location.pathname, location.search, navigate]);
 
   const startCheckout = async (plan: PlanKey) => {
+    if (!isInitialized) return;
+    if (!isAuthenticated) {
+      requestAccount(`/facemex-plus?plan=${plan}`);
+      return;
+    }
+
     setProcessingPlan(plan);
     setSubscriptionNotice(null);
     try {
@@ -212,6 +229,12 @@ export default function FacemexPlusPage() {
   };
 
   const startTeacherCheckout = async (plan: TeacherPlanKey) => {
+    if (!isInitialized) return;
+    if (!isAuthenticated) {
+      requestAccount('/facemex-plus?audience=teachers');
+      return;
+    }
+
     setProcessingTeacherPlan(plan);
     setSubscriptionNotice(null);
     try {
@@ -239,7 +262,7 @@ export default function FacemexPlusPage() {
         <div className="mx-auto w-full max-w-[1120px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8 lg:pt-10">
           <header className="mb-6 flex items-start justify-between gap-3 border-b border-[#e5e5e5] pb-4 dark:border-[#333] sm:mb-9 sm:items-center sm:pb-5">
             <div>
-              <p className="text-xs font-medium text-[#6b6b6b] dark:text-[#aaa] sm:text-sm">FaceMeX Teacher Workspace</p>
+              <p className="text-xs font-medium text-[#6b6b6b] dark:text-[#aaa] sm:text-sm">FaceMeX Teacher Plans</p>
               <h1 className="mt-1 text-[22px] font-semibold leading-7 sm:text-[26px] sm:leading-8">Choose a teacher plan</h1>
               <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">Swipe left or select Individual plans to compare personal plans.</p>
             </div>
@@ -253,11 +276,11 @@ export default function FacemexPlusPage() {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/ai/job-assistant')}
+                onClick={() => navigate(isAuthenticated ? '/ai/job-assistant' : '/')}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:gap-2 sm:px-3 sm:text-sm"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Back to chat</span>
+                <span className="hidden sm:inline">{isAuthenticated ? 'Back to chat' : 'Back to FaceMeX'}</span>
                 <span className="sm:hidden">Back</span>
               </button>
             </div>
@@ -277,10 +300,10 @@ export default function FacemexPlusPage() {
                   <button
                     type="button"
                     onClick={() => void startTeacherCheckout(plan)}
-                    disabled={processingTeacherPlan !== null}
+                    disabled={!isInitialized || processingTeacherPlan !== null}
                     className="mt-auto inline-flex h-10 w-full items-center justify-center rounded-lg bg-[#202123] px-4 text-sm font-medium text-white transition hover:bg-[#343538] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-[#202123] dark:hover:bg-[#e5e5e5]"
                   >
-                    {processingTeacherPlan === plan ? 'Opening checkout…' : 'Subscribe'}
+                    {!isInitialized ? 'Checking account…' : processingTeacherPlan === plan ? 'Opening checkout…' : 'Subscribe'}
                   </button>
                 </section>
               );
@@ -320,7 +343,7 @@ export default function FacemexPlusPage() {
       <div className="mx-auto w-full max-w-[1120px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8 lg:pt-10">
         <header className="mb-6 flex items-start justify-between gap-3 border-b border-[#e5e5e5] pb-4 transition-colors dark:border-[#333] sm:mb-9 sm:items-center sm:pb-5">
           <div>
-            <p className="text-xs font-medium text-[#6b6b6b] dark:text-[#aaa] sm:text-sm">FaceMeX account</p>
+            <p className="text-xs font-medium text-[#6b6b6b] dark:text-[#aaa] sm:text-sm">{isAuthenticated ? 'FaceMeX account' : 'FaceMeX plans'}</p>
             <h1 className="mt-1 text-[22px] font-semibold leading-7 text-[#202123] dark:text-[#f5f5f5] sm:text-[26px] sm:leading-8">Choose your plan</h1>
             <p className="mt-2 text-sm text-[#6b6b6b] dark:text-[#aaa]">Swipe right or select Teacher plans to view classroom subscriptions.</p>
           </div>
@@ -334,11 +357,11 @@ export default function FacemexPlusPage() {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/ai/job-assistant')}
+              onClick={() => navigate(isAuthenticated ? '/ai/job-assistant' : '/')}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:gap-2 sm:px-3 sm:text-sm"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Back to chat</span>
+              <span className="hidden sm:inline">{isAuthenticated ? 'Back to chat' : 'Back to FaceMeX'}</span>
               <span className="sm:hidden">Back</span>
             </button>
           </div>
@@ -347,7 +370,7 @@ export default function FacemexPlusPage() {
         <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 md:gap-5">
           {(['plus', 'pro'] as PlanKey[]).map((plan) => {
             const details = FACEMEX_PLANS[plan];
-            const isPlanCurrent = userPlan === plan;
+            const isPlanCurrent = isAuthenticated && userPlan === plan;
             return (
               <section key={plan} className="flex min-h-0 flex-col rounded-xl border border-[#dedede] bg-white p-4 transition-colors dark:border-[#333] dark:bg-[#171717] sm:p-6 md:min-h-[284px]">
                 <div className="flex items-start justify-between gap-3 sm:gap-4">
@@ -369,14 +392,14 @@ export default function FacemexPlusPage() {
                 <button
                   type="button"
                   onClick={() => startCheckout(plan)}
-                  disabled={processingPlan !== null}
+                  disabled={!isInitialized || processingPlan !== null}
                   className={`mt-auto inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     plan === 'plus'
                       ? 'bg-[#202123] text-white hover:bg-[#343538] dark:bg-white dark:text-[#202123] dark:hover:bg-[#e5e5e5]'
                       : 'border border-[#d6d6d6] bg-white text-[#202123] hover:bg-[#f5f5f5] dark:border-[#444] dark:bg-[#202020] dark:text-[#f5f5f5] dark:hover:bg-[#282828]'
                   }`}
                 >
-                  {processingPlan === plan ? 'Opening checkout…' : `Get ${plan === 'plus' ? 'Plus' : 'Pro'}`}
+                  {!isInitialized ? 'Checking account…' : processingPlan === plan ? 'Opening checkout…' : `Get ${plan === 'plus' ? 'Plus' : 'Pro'}`}
                 </button>
               </section>
             );
@@ -404,9 +427,11 @@ export default function FacemexPlusPage() {
 
         <div className="mt-4 flex flex-col-reverse items-stretch gap-3 text-sm text-[#666] dark:text-[#aaa] sm:mt-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <span aria-live="polite">{subscriptionNotice || (refreshingEntitlement ? 'Refreshing your plan access…' : '')}</span>
-          <button type="button" onClick={handleRestoreSubscription} className="shrink-0 self-end rounded-lg px-3 py-2 text-sm font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:self-auto">
-            Restore subscription
-          </button>
+          {isAuthenticated && (
+            <button type="button" onClick={handleRestoreSubscription} className="shrink-0 self-end rounded-lg px-3 py-2 text-sm font-medium text-[#444] transition hover:bg-[#ededed] dark:text-[#ddd] dark:hover:bg-[#222] sm:self-auto">
+              Restore subscription
+            </button>
+          )}
         </div>
       </div>
     </div>
